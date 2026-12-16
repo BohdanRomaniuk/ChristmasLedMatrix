@@ -22,25 +22,20 @@ void fillString(String text, uint32_t color)
     fullTextFlag = false;
   }
 
-  if (scrollTimer.isReady())
+  FastLED.clear();
+  int i = 0, j = 0;
+  while (text[i] != '\0')
   {
-    FastLED.clear();
-    int i = 0, j = 0;
-    while (text[i] != '\0')
-    {
-      drawLetter(j, nextLetter(text, i), offset + j * step, color);
-      j++;
-    }
-    fullTextFlag = false;
+    drawLetter(j, nextLetter(text, i), offset + j * step, color);
+    j++;
+  }
+  fullTextFlag = false;
 
-    offset--;
-    if (offset < -j * step)//текст закінчився
-    {
-      offset = start + 3;
-      fullTextFlag = true;
-    }
-    FastLED.show();
-    delay(5);
+  offset--;
+  if (offset < -j * step)//текст закінчився
+  {
+    offset = start + 1 + 600 / max(TEXT_SPEED, 1); // Пауза 0.6 с, щоб текст не почався знову, поки матриця гасне
+    fullTextFlag = true;
   }
 }
 

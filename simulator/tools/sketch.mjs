@@ -136,7 +136,7 @@ export function transformSketch({ files, headers }, config) {
   if (!dispatcher) throw new Error(`${config.dispatcher}() not found. The simulator reads the list of effects from its switch.`);
   const { params, values } = findParams(code, text, config);
 
-  // `Timer scrollTimer(TEXT_SPEED);` copies the value once, so a change has to be passed on to the timer.
+  // `Timer effectTimer(EFFECT_SPEED);` copies the value once, so a change has to be passed on to the timer.
   const timers = [...code.matchAll(/^[ \t]*Timer\s+(\w+)\s*\(\s*(\w+)\s*\)\s*;/gm)]
     .map((m) => ({ timer: m[1], param: m[2] }))
     .filter((t) => params.some((p) => p.name === t.param));

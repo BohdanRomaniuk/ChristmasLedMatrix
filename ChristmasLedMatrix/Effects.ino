@@ -20,7 +20,6 @@ uint32_t autoplayTime = ((long)AUTOPLAY_PERIOD * 1000);
 uint32_t autoplayTimer;
 
 Timer effectTimer(EFFECT_SPEED);
-Timer scrollTimer(TEXT_SPEED);
 Timer changeTimer(70);
 
 #define MODES_AMOUNT 30     // Кількість режимів
@@ -221,7 +220,18 @@ void modeFader()
 
 void runEffects()
 {
-  effectTimer.setInterval((modeCode == 18 || modeCode == 19) ? 30 : EFFECT_SPEED);
+  switch (modeCode)
+  {
+    case 0:   // Текст
+      effectTimer.setInterval(TEXT_SPEED);
+      break;
+    case 18:
+    case 19:
+      effectTimer.setInterval(30);
+      break;
+    default:
+      effectTimer.setInterval(EFFECT_SPEED);
+  }
 
   if (effectTimer.isReady())
   {

@@ -128,6 +128,18 @@ test('every Ukrainian letter has a shape of its own', async () => {
   }
 });
 
+test('the text runs in both directions, one step every TEXT_SPEED ms', async () => {
+  for (const direction of [1, 0]) {
+    const fw = await run('fillString');
+    fw.setParam('TEXT_DIRECTION', direction);
+    for (const speed of [30, 120]) {
+      fw.setParam('TEXT_SPEED', speed);
+      fw.advance(20000);
+      assert.ok(Math.abs(1000 / fw.rate - speed) < 2, `${speed} ms chosen, ${1000 / fw.rate} ms measured`);
+    }
+  }
+});
+
 // ---------- the picture ----------
 test('the picture is the right way up, whatever the wiring', async () => {
   const fw = await run('testCorners');
