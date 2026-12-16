@@ -1,3 +1,5 @@
+// Альтернативний драйвер для ESP32 (I2S замість RMT). Розкоментувати, якщо стрічка зависає
+//#define FASTLED_ESP32_I2S true
 #include "FastLED.h"
 
 
@@ -8,6 +10,10 @@
 #define HEIGHT 10             // Висота
 #define SEGMENTS 1            // Діодів у одному пікселі
 #define NUM_LEDS WIDTH * HEIGHT * SEGMENTS
+
+#if (WIDTH > 255 || HEIGHT > 255)
+#error "WIDTH and HEIGHT must not exceed 255: effects use byte loop counters"
+#endif
 
 #define COLOR_ORDER GRB       // Кольорова схема
 #define MATRIX_TYPE 0         // Тип матриці: 0 - змійка, 1 - паралельна
@@ -20,7 +26,15 @@ int AUTOPLAY_PERIOD = 10;     // Час між автоматичною змін
 #define LED_PIN 16             // Інформаційний вихід на діоди 6 - Arduino, 23 - ESP32, 16 - ESP8266
 CRGB leds[NUM_LEDS];
 
+#define STATUS_PERIOD 10000    // Період виводу діагностики в Serial на ESP32 (мс)
+extern int8_t thisMode;
+
 void setup() {
+#if defined(ESP32)
+  Serial.begin(115200);
+  Serial.printf("reset reason: %d\n", (int)esp_reset_reason()); // 6 - спрацював watchdog
+  enableLoopWDT(); // Перезавантажити плату, якщо loop() завис (наприклад, у FastLED.show())
+#endif
   FastLED.addLeds<WS2812, LED_PIN, COLOR_ORDER>(leds, NUM_LEDS).setCorrection(TypicalLEDStrip);
   FastLED.setBrightness(BRIGHTNESS);
   if (CURRENT_LIMIT > 0) 
@@ -35,4 +49,20 @@ void setup() {
 void loop() 
 {
   runEffects();
+#if defined(ESP32)
+  logStatus();
+#endif
 }
+
+#if defined(ESP32)
+void logStatus()
+{
+  static uint32_t lastLog = 0;
+  if (millis() - lastLog >= STATUS_PERIOD)
+  {
+    lastLog = millis();
+    Serial.printf("up=%lus mode=%d heap=%lu min=%lu\n", (unsigned long)(millis() / 1000), thisMode,
+                  (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap());
+  }
+}
+#endif
