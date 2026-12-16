@@ -2,7 +2,7 @@
 #define MIRR_V 0          // Дзеркальне відображення по вертикалі (0 / 1)
 #define MIRR_H 0          // Дзеркальне відображення по вертикалі (0 / 1)
 
-#define TEXT_HEIGHT 0     // Висота на якій біжить текст (від низу матриці)
+#define TEXT_HEIGHT 0     // Висота на якій біжить горизонтальний текст (від низу матриці)
 #define LET_WIDTH 5       // Ширина букви (в пікселях)
 #define LET_HEIGHT 8      // Висота букви (в пікселях)
 #define SPACE 1           // Довжина пробілу (в пікселях)
@@ -11,9 +11,12 @@ int offset = WIDTH;
 
 void fillString(String text, uint32_t color)
 {
+  const int start = TEXT_DIRECTION ? WIDTH : HEIGHT;                  // Початок тексту, за краєм матриці
+  const int step = (TEXT_DIRECTION ? LET_WIDTH : LET_HEIGHT) + SPACE; // Відстань між початками букв
+
   if (loadingFlag)
   {
-    offset = WIDTH;
+    offset = start;
     loadingFlag = false;
     modeCode = 0;
     fullTextFlag = false;
@@ -25,15 +28,15 @@ void fillString(String text, uint32_t color)
     int i = 0, j = 0;
     while (text[i] != '\0')
     {
-      drawLetter(j, nextLetter(text, i), offset + j * (LET_WIDTH + SPACE), color);
+      drawLetter(j, nextLetter(text, i), offset + j * step, color);
       j++;
     }
     fullTextFlag = false;
 
     offset--;
-    if (offset < -j * (LET_WIDTH + SPACE))//текст закінчився
+    if (offset < -j * step)//текст закінчився
     {
-      offset = WIDTH + 3;
+      offset = start + 3;
       fullTextFlag = true;
     }
     FastLED.show();
@@ -59,7 +62,6 @@ uint16_t nextLetter(const String &text, int &i)
 
 void drawLetter(uint8_t index, uint16_t letter, int16_t offset, uint32_t color)
 {
-  int8_t start_pos = 0, finish_pos = LET_WIDTH;
   CRGB letterColor;
   if (color == 1)
   {
@@ -74,20 +76,7 @@ void drawLetter(uint8_t index, uint16_t letter, int16_t offset, uint32_t color)
     letterColor = color;
   }
 
-  if (offset < -LET_WIDTH || offset > WIDTH)
-  {
-    return;
-  }
-  if (offset < 0)
-  {
-    start_pos = -offset;
-  }
-  if (offset > (WIDTH - LET_WIDTH))
-  {
-    finish_pos = WIDTH - offset;
-  }
-
-  for (byte i = start_pos; i < finish_pos; i++)
+  for (byte i = 0; i < LET_WIDTH; i++)
   {
     int thisByte;
     if (MIRR_V)
@@ -112,26 +101,17 @@ void drawLetter(uint8_t index, uint16_t letter, int16_t offset, uint32_t color)
         thisBit = thisByte & (1 << (LET_HEIGHT - 1 - j));
       }
 
-      if (TEXT_DIRECTION) 
+      if (!thisBit)
       {
-        if (thisBit)
-        {
-          leds[getPixelNumber(offset + i, TEXT_HEIGHT + j)] = letterColor;
-        }
-        else
-        {
-          drawPixelXY(offset + i, TEXT_HEIGHT + j, 0x000000);
-        }
-      } else 
+        continue;
+      }
+      if (TEXT_DIRECTION) // Справа наліво
       {
-        if (thisBit)
-        {
-          leds[getPixelNumber(i, offset + TEXT_HEIGHT + j)] = letterColor;
-        }
-        else
-        {
-          drawPixelXY(i, offset + TEXT_HEIGHT + j, 0x000000);
-        }
+        drawPixelXY(offset + i, TEXT_HEIGHT + j, letterColor);
+      }
+      else // Знизу вгору, букви одна під одною посередині матриці
+      {
+        drawPixelXY((WIDTH - LET_WIDTH) / 2 + i, HEIGHT - LET_HEIGHT - offset + j, letterColor);
       }
     }
   }
