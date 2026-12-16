@@ -28,7 +28,7 @@ void customModes()
 {
   switch (thisMode) {
     case 0:
-      fillString("З Новим 2022 роком!", 2);
+      fillString("З Новим 2027 роком!", 2);
       break;
     case 1:
       ukrNoise();
