@@ -177,7 +177,8 @@ void rainbowDiagonalRoutine()
 }
 
 // Вогонь
-unsigned char matrixValue[8][16];
+#define FIRE_WIDTH 16     // Ширина шаблону вогню, повторюється по всій ширині матриці
+unsigned char matrixValue[8][FIRE_WIDTH];
 unsigned char line[WIDTH];
 int pcnt = 0;
 
@@ -229,16 +230,14 @@ void generateLine() {
 void shiftUp() {
   for (uint8_t y = HEIGHT - 1; y > 0; y--) {
     for (uint8_t x = 0; x < WIDTH; x++) {
-      uint8_t newX = x;
-      if (x > 15) newX = x - 15;
+      uint8_t newX = x % FIRE_WIDTH;
       if (y > 7) continue;
       matrixValue[y][newX] = matrixValue[y - 1][newX];
     }
   }
 
   for (uint8_t x = 0; x < WIDTH; x++) {
-    uint8_t newX = x;
-    if (x > 15) newX = x - 15;
+    uint8_t newX = x % FIRE_WIDTH;
     matrixValue[0][newX] = line[newX];
   }
 }
@@ -247,8 +246,7 @@ void drawFrame(int pcnt) {
   int nextv;
   for (unsigned char y = HEIGHT - 1; y > 0; y--) {
     for (unsigned char x = 0; x < WIDTH; x++) {
-      uint8_t newX = x;
-      if (x > 15) newX = x - 15;
+      uint8_t newX = x % FIRE_WIDTH;
       if (y < 8) {
         nextv =
           (((100.0 - pcnt) * matrixValue[y][newX]
@@ -277,14 +275,13 @@ void drawFrame(int pcnt) {
 
   //first row interpolates with the "next" line
   for (unsigned char x = 0; x < WIDTH; x++) {
-    uint8_t newX = x;
-    if (x > 15) newX = x - 15;
+    uint8_t newX = x % FIRE_WIDTH;
     CRGB color = CHSV(
                    HUE_ADD + pgm_read_byte(&(hueMask[0][newX])), // H
                    255,           // S
                    (uint8_t)(((100.0 - pcnt) * matrixValue[0][newX] + pcnt * line[newX]) / 100.0) // V
                  );
-    leds[getPixelNumber(newX, 0)] = color;
+    leds[getPixelNumber(x, 0)] = color;
   }
 }
 

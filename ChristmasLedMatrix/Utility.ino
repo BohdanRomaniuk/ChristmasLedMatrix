@@ -46,12 +46,12 @@
 
 #endif
 
-uint16_t getPixelNumber(int8_t x, int8_t y) 
+uint16_t getPixelNumber(int16_t x, int16_t y) 
 {
   return ((THIS_Y % 2 == 0) || MATRIX_TYPE) ? (THIS_Y * _WIDTH + THIS_X) : (THIS_Y * _WIDTH + _WIDTH - THIS_X - 1);
 }
 
-void drawPixelXY(int8_t x, int8_t y, CRGB color)
+void drawPixelXY(int16_t x, int16_t y, CRGB color)
 {
   if (x < 0 || x > WIDTH - 1 || y < 0 || y > HEIGHT - 1)
   {
@@ -74,7 +74,7 @@ uint32_t getPixColor(int thisSegm)
   return (((uint32_t)leds[thisPixel].r << 16) | ((long)leds[thisPixel].g << 8 ) | (long)leds[thisPixel].b);
 }
 
-uint32_t getPixColorXY(int8_t x, int8_t y) 
+uint32_t getPixColorXY(int16_t x, int16_t y) 
 {
   return getPixColor(getPixelNumber(x, y));
 }
