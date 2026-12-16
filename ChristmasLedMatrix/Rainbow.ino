@@ -164,7 +164,7 @@ void verticalGradient()
 // Діагональна райдуга
 void rainbowDiagonalRoutine()
 {
-  modeCode = 19;
+  modeCode = 30;
   hue += 3;
   for (byte x = 0; x < WIDTH; x++)
   {

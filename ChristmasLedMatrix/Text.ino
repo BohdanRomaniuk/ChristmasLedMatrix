@@ -2,7 +2,7 @@
 #define MIRR_V 0          // Дзеркальне відображення по вертикалі (0 / 1)
 #define MIRR_H 0          // Дзеркальне відображення по вертикалі (0 / 1)
 
-#define TEXT_HEIGHT 0     // Висота на якій біжить текст (від низу матриці)
+#define TEXT_HEIGHT 0     // Висота на якій біжить горизонтальний текст (від низу матриці)
 #define LET_WIDTH 5       // Ширина букви (в пікселях)
 #define LET_HEIGHT 8      // Висота букви (в пікселях)
 #define SPACE 1           // Довжина пробілу (в пікселях)
@@ -11,46 +11,52 @@ int offset = WIDTH;
 
 void fillString(String text, uint32_t color)
 {
+  const int start = TEXT_DIRECTION ? WIDTH : HEIGHT;                  // Початок тексту, за краєм матриці
+  const int step = (TEXT_DIRECTION ? LET_WIDTH : LET_HEIGHT) + SPACE; // Відстань між початками букв
+
   if (loadingFlag)
   {
-    offset = WIDTH;
+    offset = start;
     loadingFlag = false;
     modeCode = 0;
     fullTextFlag = false;
   }
 
-  if (scrollTimer.isReady())
+  FastLED.clear();
+  int i = 0, j = 0;
+  while (text[i] != '\0')
   {
-    FastLED.clear();
-    byte i = 0, j = 0;
-    while (text[i] != '\0') 
-    {
-      if ((byte)text[i] > 191)//Наші букви
-      {
-        i++;
-      } else 
-      {
-        drawLetter(j, text[i], offset + j * (LET_WIDTH + SPACE), color);
-        i++;
-        j++;
-      }
-    }
-    fullTextFlag = false;
+    drawLetter(j, nextLetter(text, i), offset + j * step, color);
+    j++;
+  }
+  fullTextFlag = false;
 
-    offset--;
-    if (offset < -j * (LET_WIDTH + SPACE))//текст закінчився
-    {
-      offset = WIDTH + 3;
-      fullTextFlag = true;
-    }
-    FastLED.show();
-    delay(5);
+  offset--;
+  if (offset < -j * step)//текст закінчився
+  {
+    offset = start + 1 + 600 / max(TEXT_SPEED, 1); // Пауза 0.6 с, щоб текст не почався знову, поки матриця гасне
+    fullTextFlag = true;
   }
 }
 
-void drawLetter(uint8_t index, uint8_t letter, int16_t offset, uint32_t color)
+// Повертає наступну букву тексту і пересуває i за неї (в UTF-8 наші букви займають 2 байти)
+uint16_t nextLetter(const String &text, int &i)
 {
-  int8_t start_pos = 0, finish_pos = LET_WIDTH;
+  byte first = text[i++];
+  if (first < 0x80)
+  {
+    return first;
+  }
+  uint16_t letter = first & 0x1F;
+  while ((text[i] & 0xC0) == 0x80)
+  {
+    letter = (letter << 6) | (text[i++] & 0x3F);
+  }
+  return letter;
+}
+
+void drawLetter(uint8_t index, uint16_t letter, int16_t offset, uint32_t color)
+{
   CRGB letterColor;
   if (color == 1)
   {
@@ -65,29 +71,16 @@ void drawLetter(uint8_t index, uint8_t letter, int16_t offset, uint32_t color)
     letterColor = color;
   }
 
-  if (offset < -LET_WIDTH || offset > WIDTH)
-  {
-    return;
-  }
-  if (offset < 0)
-  {
-    start_pos = -offset;
-  }
-  if (offset > (WIDTH - LET_WIDTH))
-  {
-    finish_pos = WIDTH - offset;
-  }
-
-  for (byte i = start_pos; i < finish_pos; i++)
+  for (byte i = 0; i < LET_WIDTH; i++)
   {
     int thisByte;
     if (MIRR_V)
     {
-      thisByte = getFont((byte)letter, LET_WIDTH - 1 - i);
+      thisByte = getFont(letter, LET_WIDTH - 1 - i);
     }
     else
     {
-      thisByte = getFont((byte)letter, i);
+      thisByte = getFont(letter, i);
     }
 
     for (byte j = 0; j < LET_HEIGHT; j++)
@@ -103,26 +96,17 @@ void drawLetter(uint8_t index, uint8_t letter, int16_t offset, uint32_t color)
         thisBit = thisByte & (1 << (LET_HEIGHT - 1 - j));
       }
 
-      if (TEXT_DIRECTION) 
+      if (!thisBit)
       {
-        if (thisBit)
-        {
-          leds[getPixelNumber(offset + i, TEXT_HEIGHT + j)] = letterColor;
-        }
-        else
-        {
-          drawPixelXY(offset + i, TEXT_HEIGHT + j, 0x000000);
-        }
-      } else 
+        continue;
+      }
+      if (TEXT_DIRECTION) // Справа наліво
       {
-        if (thisBit)
-        {
-          leds[getPixelNumber(i, offset + TEXT_HEIGHT + j)] = letterColor;
-        }
-        else
-        {
-          drawPixelXY(i, offset + TEXT_HEIGHT + j, 0x000000);
-        }
+        drawPixelXY(offset + i, TEXT_HEIGHT + j, letterColor);
+      }
+      else // Знизу вгору, букви одна під одною посередині матриці
+      {
+        drawPixelXY((WIDTH - LET_WIDTH) / 2 + i, HEIGHT - LET_HEIGHT - offset + j, letterColor);
       }
     }
   }
@@ -133,7 +117,7 @@ const uint8_t fontHEX[][5] PROGMEM = {
   {0x00, 0x00, 0x6f, 0x00, 0x00}, // ! 0x21 33
   {0x00, 0x07, 0x00, 0x07, 0x00}, // " 0x22 34
   {0x14, 0x7f, 0x14, 0x7f, 0x14}, // # 0x23 35
-  {0x00, 0x07, 0x04, 0x1e, 0x00}, // $ 0x24 36
+  {0x24, 0x2a, 0x7f, 0x2a, 0x12}, // $ 0x24 36
   {0x23, 0x13, 0x08, 0x64, 0x62}, // % 0x25 37
   {0x36, 0x49, 0x56, 0x20, 0x50}, // & 0x26 38
   {0x00, 0x00, 0x07, 0x00, 0x00}, // ' 0x27 39
@@ -188,7 +172,7 @@ const uint8_t fontHEX[][5] PROGMEM = {
   {0x63, 0x14, 0x08, 0x14, 0x63}, // X 0x58 88
   {0x07, 0x08, 0x70, 0x08, 0x07}, // Y 0x59 89
   {0x61, 0x51, 0x49, 0x45, 0x43}, // Z 0x5a 90
-  {0x3c, 0x4a, 0x49, 0x29, 0x1e}, // [ 0x5b 91
+  {0x00, 0x00, 0x7f, 0x41, 0x00}, // [ 0x5b 91
   {0x02, 0x04, 0x08, 0x10, 0x20}, // \ 0x5c 92
   {0x00, 0x41, 0x7f, 0x00, 0x00}, // ] 0x5d 93
   {0x04, 0x02, 0x01, 0x02, 0x04}, // ^ 0x5e 94
@@ -290,21 +274,42 @@ const uint8_t fontHEX[][5] PROGMEM = {
   {0x28, 0x44, 0x54, 0x54, 0x38}, //э
   {0x7c, 0x10, 0x38, 0x44, 0x38}, //ю
   {0x08, 0x54, 0x34, 0x14, 0x7c}, //я 255
+
+  {0x7e, 0x02, 0x02, 0x02, 0x03}, // Ґ
+  {0x3e, 0x49, 0x49, 0x41, 0x22}, // Є
+  {0x00, 0x41, 0x7f, 0x41, 0x00}, // І
+  {0x00, 0x45, 0x7c, 0x45, 0x00}, // Ї
+  {0x7c, 0x04, 0x04, 0x04, 0x06}, // ґ
+  {0x38, 0x54, 0x54, 0x44, 0x28}, // є
+  {0x00, 0x44, 0x7d, 0x40, 0x00}, // і
+  {0x00, 0x45, 0x7c, 0x41, 0x00}, // ї
 };
 
-uint8_t getFont(uint8_t font, uint8_t row) 
+// letter - код букви в Unicode. Букви, яких немає в шрифті, показуються як "?"
+uint8_t getFont(uint16_t letter, uint8_t row)
 {
-  font = font - '0' + 16;
-  if (font <= 90)
+  byte font = '?' - ' ';
+  if (letter >= ' ' && letter <= '~')
   {
-    return pgm_read_byte(&(fontHEX[font][row]));
+    font = letter - ' ';
   }
-  else if (font >= 112 && font <= 159)
+  else if (letter >= 0x0410 && letter <= 0x044F) // А-я
   {
-    return pgm_read_byte(&(fontHEX[font - 17][row]));
+    font = letter - 0x0410 + 95;
   }
-  else if (font >= 96 && font <= 111)
+  else
   {
-    return pgm_read_byte(&(fontHEX[font + 47][row]));
+    switch (letter)
+    {
+      case 0x0490: font = 159; break; // Ґ
+      case 0x0404: font = 160; break; // Є
+      case 0x0406: font = 161; break; // І
+      case 0x0407: font = 162; break; // Ї
+      case 0x0491: font = 163; break; // ґ
+      case 0x0454: font = 164; break; // є
+      case 0x0456: font = 165; break; // і
+      case 0x0457: font = 166; break; // ї
+    }
   }
+  return pgm_read_byte(&(fontHEX[font][row]));
 }

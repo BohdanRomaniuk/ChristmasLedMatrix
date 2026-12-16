@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED Matrix Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' rx='1.4'/><circle cx='2.4' cy='2.4' r='1.2' fill='%23ffb454'/><circle cx='5.6' cy='2.4' r='1.2' fill='%234aa8ff'/><circle cx='2.4' cy='5.6' r='1.2' fill='%2350d890'/><circle cx='5.6' cy='5.6' r='1.2' fill='%23ff5f56'/></svg>">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+<section class="player" aria-label="Player">
+  <header class="bar">
+    <div>
+      <h1 id="title">Loading…</h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="group">
+      <label class="check" title="An LED at half value looks much brighter than the same value on a screen. Switch off to see the raw values from the sketch.">
+        <input type="checkbox" id="led-light" checked> Real LED brightness
+      </label>
+      <div class="segmented" id="view" role="group" aria-label="View">
+        <button type="button" value="leds" aria-pressed="true">LEDs</button>
+        <button type="button" value="diffuser" aria-pressed="false">Diffuser</button>
+        <button type="button" value="pixels" aria-pressed="false">Pixels</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="problem" role="alert" hidden>
+    <h2 id="problem-title"></h2>
+    <pre id="problem-text"></pre>
+    <button type="button" id="restart">Restart the firmware</button>
+  </div>
+
+  <div class="stage"><canvas id="matrix" role="img" aria-label="LED matrix"></canvas></div>
+
+  <div class="bar">
+    <div class="group">
+      <button type="button" id="prev" title="Previous mode, with the firmware's own fade (Left arrow)">Previous</button>
+      <button type="button" id="play" class="primary" title="Space">Pause</button>
+      <button type="button" id="step" title="Pause and show the next frame (full stop key)">One frame</button>
+      <button type="button" id="next" title="Next mode, with the firmware's own fade (Right arrow)">Next</button>
+    </div>
+    <div class="group">
+      <label>Speed
+        <select id="rate">
+          <option value="0.1">0.1×</option>
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <span class="group tight">
+        <label class="check"><input type="checkbox" id="autoplay"> Change effect every</label>
+        <input type="number" id="autoplay-seconds" min="1" max="600" value="10" aria-label="Seconds per effect"> s
+      </span>
+    </div>
+    <dl>
+      <div><dt>Matrix</dt><dd id="stat-size">–</dd></div>
+      <div><dt>Frames</dt><dd id="stat-rate">–</dd></div>
+      <div><dt>LED current</dt><dd id="stat-current">–</dd></div>
+      <div><dt>Brightness</dt><dd id="stat-brightness">–</dd></div>
+      <div><dt>Firmware time</dt><dd id="stat-time">–</dd></div>
+    </dl>
+  </div>
+</section>
+
+<nav id="effects" aria-label="Effects"></nav>
+
+<aside aria-label="Settings">
+  <section id="effect-controls"></section>
+  <section id="changes" hidden>
+    <h2>Changed values</h2>
+    <p>Put these in the sketch to keep them.</p>
+    <pre id="changes-text"></pre>
+    <div class="row">
+      <button type="button" id="copy">Copy</button>
+      <button type="button" id="reset">Reset all</button>
+    </div>
+  </section>
+  <section id="global-controls"></section>
+  <section id="serial" hidden>
+    <h2>Serial output</h2>
+    <pre id="serial-text"></pre>
+  </section>
+</aside>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
