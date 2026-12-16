@@ -225,8 +225,8 @@ void runEffects()
     case 0:   // Текст
       effectTimer.setInterval(TEXT_SPEED);
       break;
-    case 18:
-    case 19:
+    case 18:  // Конфеті
+    case 30:  // Діагональна райдуга
       effectTimer.setInterval(30);
       break;
     default:
