@@ -169,7 +169,7 @@ void prevModeHandler()
   FastLED.show();
 }
 
-int fadeBrightness;
+int fadeBrightness = BRIGHTNESS;
 #if (SMOOTH_CHANGE == 1)
 void modeFader()
 {
