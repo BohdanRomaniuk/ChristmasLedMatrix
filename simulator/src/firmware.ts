@@ -72,8 +72,8 @@ interface Exports {
   sim_text(on: number, color: number): void;
 }
 
-/** The sketch walks through the text with a byte counter, so a longer one would never end. */
-export const MAX_TEXT_BYTES = 250;
+/** What fits into simTextBuffer in firmware/harness.h. */
+export const MAX_TEXT_BYTES = 255;
 
 /** The firmware stopped itself with a message, see simCrash() in firmware/runtime.cpp. */
 class FirmwareCrash extends Error {}

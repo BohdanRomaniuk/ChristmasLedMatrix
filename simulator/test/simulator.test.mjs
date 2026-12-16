@@ -114,6 +114,20 @@ test('autoplay, next and previous go through the modes as on the board', async (
   assert.equal(mode(), 1);
 });
 
+// ---------- the text ----------
+test('every Ukrainian letter has a shape of its own', async () => {
+  const shapes = new Map();
+  for (const letter of 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя?') {
+    const fw = await run('fillString');
+    fw.setParam('TEXT_SPEED', 50);
+    fw.setText(letter, 0xffffff);
+    fw.advance(50 * (fw.width / 2 + 3)); // it has reached the middle of the matrix
+    const shape = Buffer.from(fw.picture.rgb).toString('hex');
+    assert.ok(!shapes.has(shape), `${letter} looks like ${shapes.get(shape)}`);
+    shapes.set(shape, letter);
+  }
+});
+
 // ---------- the picture ----------
 test('the picture is the right way up, whatever the wiring', async () => {
   const fw = await run('testCorners');
