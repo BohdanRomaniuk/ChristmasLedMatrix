@@ -187,9 +187,8 @@ npm install
 npm run dev        # then open http://localhost:5173
 ```
 
-It opens the original sketch by default. To watch Frostlight, set
-`sketchDir: '../src/Frostlight'` in [`simulator/sim.config.mjs`](simulator/sim.config.mjs).
-Every change to a scene is compiled again on save, in about 4 seconds.
+Frostlight opens first, and a tab at the top switches to the original sketch. Saving a scene
+compiles it again, in about 5 seconds, and the page plays the new version.
 
 The [scene gallery](docs/scenes/index.html) is a single page with every scene recorded frame by
 frame, including 21 drafts that did not make it into the firmware. Clone the repository and open
@@ -201,7 +200,7 @@ it in a browser.
 |---|---|
 | [`src/Frostlight/`](src/Frostlight) | The firmware: 23 scenes, one file each, and the drawing helpers they share. |
 | [`src/ChristmasLedMatrix/`](src/ChristmasLedMatrix) | The original sketch from 2019, kept as it was: 30 effects of noise, gradients, rainbows and scrolling text. |
-| [`simulator/`](simulator/README.md) | Runs either sketch in the browser. |
+| [`simulator/`](simulator/README.md) | Runs both sketches in the browser, a tab each. |
 | [`docs/`](docs) | The logo and the [other options](docs/logo-options/index.html) it was picked from, the pictures in this README and the [scene gallery](docs/scenes/index.html). |
 
 ## Development

@@ -1,11 +1,11 @@
-// Runs the sketch without a browser: every effect for a simulated minute, then the simulator's own features.
+// Runs the sketches without a browser: every effect for a simulated minute, then the simulator's own features.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import config from '../sim.config.mjs';
 import { describeCrash, Firmware } from '../src/firmware.ts';
-import { buildFirmware, outDir } from '../tools/build-firmware.mjs';
+import { buildFirmware, outDir, sketches } from '../tools/build-firmware.mjs';
 import { blank, transformSketch } from '../tools/sketch.mjs';
 
 // Compiled together with the sketch. Nothing calls these functions, so they show up as drafts.
@@ -51,9 +51,19 @@ void testDriver(CRGB *data) { FastLED.addLeds<WS2812, 5, GRB, fl::Bus::SPI>(data
 #endif
 `;
 
-const out = path.join(outDir, '..', 'test');
-const info = await buildFirmware(console.log, { out, extraFiles: [{ name: 'test.ino', text: testEffects }] });
-const module = await WebAssembly.compile(readFileSync(path.join(out, 'firmware.wasm')));
+async function build(sketch, extraFiles = []) {
+  const out = path.join(outDir, '..', 'test', sketch.name);
+  const info = await buildFirmware(sketch, console.log, { out, extraFiles });
+  return { sketch, info, module: await WebAssembly.compile(readFileSync(path.join(out, 'firmware.wasm'))) };
+}
+// The simulator's own features are tested with the original sketch: it has the text, the palettes and the noise.
+const ORIGINAL = 'ChristmasLedMatrix';
+const builds = [];
+for (const sketch of sketches) {
+  builds.push(await build(sketch, sketch.name === ORIGINAL ? [{ name: 'test.ino', text: testEffects }] : []));
+}
+const built = (name) => builds.find((b) => b.sketch.name === name) ?? assert.fail(`${name} is not in sim.config.mjs`);
+const { info, module } = built(ORIGINAL);
 const indexOf = (fn) => info.effects.findIndex((e) => e.fn === fn);
 const lineOf = (code) => testEffects.slice(0, testEffects.indexOf(code)).split('\n').length;
 
@@ -77,24 +87,27 @@ function crash(fw, ms) {
   assert.fail('expected a crash');
 }
 
-// ---------- the sketch ----------
-for (const [index, effect] of info.effects.entries()) {
-  if (testEffects.includes(`void ${effect.fn}()`)) continue;
-  test(`${effect.label} (${effect.fn}) runs for a minute`, async () => {
-    const fw = await run(null);
-    fw.select(index);
-    let lit = false;
-    try {
-      for (let second = 0; second < 60; second++) {
-        fw.advance(1000);
-        lit ||= fw.picture.rgb.some((value) => value > 0);
+// ---------- the sketches ----------
+for (const { sketch, info, module } of builds) {
+  for (const [index, effect] of info.effects.entries()) {
+    if (testEffects.includes(`void ${effect.fn}()`)) continue;
+    test(`${sketch.name}: ${effect.label} (${effect.fn}) runs for a minute`, async () => {
+      const fw = await Firmware.create(module, info, 1);
+      fw.setParam('BRIGHTNESS', 255);
+      fw.select(index);
+      let lit = false;
+      try {
+        for (let second = 0; second < 60; second++) {
+          fw.advance(1000);
+          lit ||= fw.picture.rgb.some((value) => value > 0);
+        }
+      } catch (error) {
+        assert.fail(describeCrash(error));
       }
-    } catch (error) {
-      assert.fail(describeCrash(error));
-    }
-    assert.ok(lit, 'it never turned on a single LED');
-    assert.equal(fw.effect, index, 'the chosen effect has to stay');
-  });
+      assert.ok(lit, 'it never turned on a single LED');
+      assert.equal(fw.effect, index, 'the chosen effect has to stay');
+    });
+  }
 }
 
 test('autoplay, next and previous go through the modes as on the board', async () => {
@@ -112,6 +125,18 @@ test('autoplay, next and previous go through the modes as on the board', async (
   fw.stepMode(-1);
   fw.advance(3000);
   assert.equal(mode(), 1);
+});
+
+test('Frostlight: autoplay lets a scene play to its end', async () => {
+  const scenes = built('Frostlight');
+  const fw = await Firmware.create(scenes.module, scenes.info, 1);
+  const mode = () => scenes.info.effects[fw.effect].mode;
+  fw.select(scenes.info.effects.findIndex((e) => e.mode === 0));
+  fw.autoplay(true, 1);
+  fw.advance(5000);
+  assert.equal(mode(), 0, 'one second has passed long ago, but the scene is not over');
+  fw.advance(15000);
+  assert.equal(mode(), 1, 'the next scene starts once the first one is over');
 });
 
 // ---------- the text ----------

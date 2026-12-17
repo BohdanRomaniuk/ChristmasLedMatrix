@@ -162,7 +162,7 @@ export function transformSketch({ files, headers }, config) {
     const uses = (name) => own.some((f) => word(name).test(f.body) && !isLocal(f, name));
     const call = textCalls.find((t) => t.at === at) ?? textCalls.find((t) => own.some((f) => t.at > f.open && t.at < f.end));
     return {
-      id: fn, fn, mode, draft: mode < 0, label: prettyName(fn),
+      id: fn, fn, mode, draft: mode < 0, label: config.labels?.[fn] ?? prettyName(fn),
       params: params.filter((p) => !config.globalParams.includes(p.name) &&
         (uses(p.name) || timers.some((t) => t.param === p.name && uses(t.timer)))).map((p) => p.name),
       palette: own.some((f) => /\bcurrentPalette\s*=[^=]/.test(f.body)),

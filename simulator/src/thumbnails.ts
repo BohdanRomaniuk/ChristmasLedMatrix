@@ -15,8 +15,7 @@ export class Thumbnails {
   }
 
   start(module: WebAssembly.Module, info: FirmwareInfo, from = 0) {
-    this.worker?.terminate();
-    clearTimeout(this.timer);
+    this.stop();
     if (from >= info.effects.length) return;
 
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -38,6 +37,12 @@ export class Thumbnails {
     };
     worker.postMessage({ type: 'thumbnails', module, info, from } satisfies ToWorker);
     watch();
+  }
+
+  stop() {
+    this.worker?.terminate();
+    this.worker = null;
+    clearTimeout(this.timer);
   }
 }
 

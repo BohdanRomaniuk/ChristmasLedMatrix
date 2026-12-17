@@ -1,4 +1,4 @@
-// Compiles the sketch together with FastLED to .cache/out/firmware.wasm and describes it in firmware.json.
+// Compiles a sketch together with FastLED to .cache/out/<sketch>/firmware.wasm and describes it in firmware.json.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = path.join(root, '.cache');
 const firmwareDir = path.join(root, 'firmware');
 export const outDir = path.join(cacheDir, 'out');
-export const sketchDir = path.resolve(root, config.sketchDir);
+
+/** The sketches in sim.config.mjs. A sketch is named after its folder, as in the Arduino IDE. */
+export const sketches = config.sketches.map(({ dir, labels = {}, fixedDefines = [] }) => {
+  const folder = path.resolve(root, dir);
+  const name = path.basename(folder);
+  return { name, dir: folder, out: path.join(outDir, name), labels, fixedDefines };
+});
+if (new Set(sketches.map((s) => s.name)).size < sketches.length) throw new Error('sim.config.mjs: two sketches have the same folder name');
 
 // FASTLED_STUB_IMPL selects FastLED's "no hardware" platform. With __wasm__ defined it would expect Emscripten.
 const COMMON_FLAGS = [
@@ -98,20 +105,22 @@ function stripDebugInfo(wasm) {
   return Buffer.concat(kept);
 }
 
-/** `extraFiles` ([{ name, text }]) are compiled as if they were in the sketch folder. */
-export async function buildFirmware(log = console.log, { out = outDir, extraFiles = [] } = {}) {
+/** `sketch` is one of `sketches`. `extraFiles` ([{ name, text }]) are compiled as if they were in its folder. */
+export async function buildFirmware(sketch, log = console.log, { out = sketch.out, extraFiles = [] } = {}) {
   mkdirSync(out, { recursive: true });
   const zig = await ensureZig(cacheDir, log);
   const fastled = await ensureFastLED(cacheDir, log);
   const library = await compileLibrary(zig, fastled, log);
 
   const started = performance.now();
-  const { files, headers } = readSketch(sketchDir);
-  const { cpp, meta } = transformSketch({ files: [...files, ...extraFiles], headers }, config);
+  const { files, headers } = readSketch(sketch.dir);
+  const { cpp, meta } = transformSketch({ files: [...files, ...extraFiles], headers }, {
+    ...config, labels: sketch.labels, fixedDefines: [...config.fixedDefines, ...sketch.fixedDefines],
+  });
   const wasm = await withTemporaryFolder(out, async (work) => {
     const [source, object, linked] = ['sketch.cpp', 'sketch.o', 'linked.wasm'].map((name) => path.join(work, name));
     writeFileSync(source, cpp);
-    await compile(zig, work, [...SKETCH_FLAGS, '-iquote', sketchDir, ...includePaths(fastled), '-c', source, '-o', object]);
+    await compile(zig, work, [...SKETCH_FLAGS, '-iquote', sketch.dir, ...includePaths(fastled), '-c', source, '-o', object]);
     await compile(zig, work, [...COMMON_FLAGS, '-O2', '-mexec-model=reactor', '-Wl,--gc-sections', object, ...library, '-o', linked]);
     return stripDebugInfo(readFileSync(linked));
   });
@@ -119,15 +128,24 @@ export async function buildFirmware(log = console.log, { out = outDir, extraFile
   writeFileSync(path.join(out, 'firmware.wasm'), wasm);
   writeFileSync(path.join(out, 'firmware.json'), JSON.stringify(info, null, 1));
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
-  log(`Firmware built in ${seconds} s: ${info.effects.length} effects, ${Math.round(wasm.length / 1024)} KB`);
+  log(`${sketch.name} built in ${seconds} s: ${info.effects.length} effects, ${Math.round(wasm.length / 1024)} KB`);
   return info;
 }
 
+// npm run firmware: every sketch. npm run firmware -- Frostlight: only the ones named.
 if (import.meta.main) {
-  try {
-    await buildFirmware();
-  } catch (error) {
-    console.error(error instanceof CompileError ? error.message : error);
+  const names = process.argv.slice(2);
+  const unknown = names.filter((name) => !sketches.some((s) => s.name === name));
+  if (unknown.length) {
+    console.error(`Not in sim.config.mjs: ${unknown.join(', ')}. The sketches are ${sketches.map((s) => s.name).join(', ')}.`);
     process.exitCode = 1;
+  }
+  for (const sketch of unknown.length ? [] : sketches.filter((s) => !names.length || names.includes(s.name))) {
+    try {
+      await buildFirmware(sketch);
+    } catch (error) {
+      console.error(`${sketch.name}: ${error instanceof CompileError ? error.message : error}`);
+      process.exitCode = 1;
+    }
   }
 }

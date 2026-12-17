@@ -63,6 +63,11 @@ export class Renderer {
     this.redraw();
   }
 
+  /** Every LED off. */
+  clear() {
+    if (this.cols) this.draw(new Uint8Array(this.cols * this.rows * 3));
+  }
+
   private layout() {
     if (!this.cols) return;
     const cols = this.cols + 2;
