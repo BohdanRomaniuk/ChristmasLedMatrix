@@ -1,0 +1,1133 @@
+// Друга партія сцен. Спільне з figures.ino: startScene(), endScene(), glow(), drawStars(), drawSnowfall(), sceneTime.
+// Фігурки так само намальовані буквами: рядок тексту - ряд діодів, буква - колір, крапка - прозоро.
+
+#define TURN 6.2831853f // Повний оберт у радіанах
+
+CRGB spriteColor(char letter)
+{
+  switch (letter)
+  {
+    case 'N': return CRGB(205, 72, 6);    // Рудий
+    case 'n': return CRGB(95, 24, 1);     // Темно-рудий
+    case 'c': return CRGB(225, 150, 85);  // Кремовий
+    case 'E': return CRGB(70, 230, 30);   // Зелене око
+    case 'F': return CRGB(240, 60, 70);   // Рожевий ніс
+    case 'I': return CRGB(90, 180, 255);  // Лід
+    case 'i': return CRGB(14, 40, 80);    // Лід у тіні
+    case 'Q': return CRGB(95, 102, 122);  // Сірий
+    case 'q': return CRGB(26, 27, 40);    // Темно-сірий
+    case 'A': return CRGB(235, 100, 8);   // Тепле світло
+    case 'V': return CRGB(110, 0, 210);   // Фіолетовий
+    case 'v': return CRGB(20, 8, 38);     // Темно-фіолетовий
+    case 'u': return CRGB(80, 62, 66);    // Морда і ноги вівці
+    case 'x': return CRGB(38, 16, 9);     // Стіна хати
+    default:  return figureColor(letter);
+  }
+}
+
+void drawSprite(const char *pixels, byte width, int left, int bottom, boolean mirror)
+{
+  const int height = strlen(pixels) / width;
+  for (int row = 0; row < height; row++)
+  {
+    for (int i = 0; i < width; i++)
+    {
+      const char letter = pixels[row * width + i];
+      if (letter != '.')
+      {
+        dot(left + (mirror ? width - 1 - i : i), bottom + height - 1 - row, spriteColor(letter));
+      }
+    }
+  }
+}
+
+CRGB mixColors(CRGB from, CRGB to, float part)
+{
+  return blend(from, to, byte(constrain(part, 0.0f, 1.0f) * 255));
+}
+
+// Змішує колір з тим, що вже намальовано. part - від 0 (не видно) до 1
+void mixPixel(int px, int py, CRGB color, float part)
+{
+  if (py < 0 || py >= HEIGHT || part <= 0 || !onMatrix(px))
+  {
+    return;
+  }
+  const int number = getPixelNumber(px, py);
+  leds[number] = mixColors(leds[number], color, part);
+}
+
+// Круг з м'яким краєм. Центр і радіус можуть бути дробовими, тому рухається плавно
+void drawDisc(float cx, float cy, float radius, CRGB color, float part)
+{
+  for (int px = floorf(cx - radius); px <= cx + radius + 1; px++)
+  {
+    for (int py = floorf(cy - radius); py <= cy + radius + 1; py++)
+    {
+      const float away = sqrtf((px - cx) * (px - cx) + (py - cy) * (py - cy));
+      mixPixel(px, py, color, part * constrain(radius + 0.5f - away, 0.0f, 1.0f));
+    }
+  }
+}
+
+// Вогник між діодами: світло ділиться між сусідніми
+void addLight(float cx, float cy, CRGB color)
+{
+  const int px = floorf(cx), py = floorf(cy);
+  const float right = cx - px, up = cy - py;
+  glow(px, py, color, 255 * (1 - right) * (1 - up));
+  glow(px + 1, py, color, 255 * right * (1 - up));
+  glow(px, py + 1, color, 255 * (1 - right) * up);
+  glow(px + 1, py + 1, color, 255 * right * up);
+}
+
+void drawSky(CRGB top, CRGB bottom)
+{
+  for (int py = 0; py < HEIGHT; py++)
+  {
+    const CRGB color = mixColors(bottom, top, py / (float)(HEIGHT - 1));
+    for (int px = 0; px < WIDTH; px++)
+    {
+      dot(px, py, color);
+    }
+  }
+}
+
+// Уся картинка задом наперед
+void mirrorMatrix()
+{
+  for (int px = 0; px < WIDTH / 2; px++)
+  {
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      const int left = getPixelNumber(px, py), right = getPixelNumber(WIDTH - 1 - px, py);
+      const CRGB color = leds[left];
+      leds[left] = leds[right];
+      leds[right] = color;
+    }
+  }
+}
+
+// Яка частина відрізка часу минула: 0 до початку, 1 після кінця
+float passed(int from, int to)
+{
+  return constrain((sceneTime - from) / (float)(to - from), 0.0f, 1.0f);
+}
+
+// Те саме, але з розгоном і гальмуванням
+float eased(int from, int to)
+{
+  const float part = passed(from, to);
+  return part * part * (3 - 2 * part);
+}
+
+// Попередня картинка не зникає одразу, а гасне: за вогниками лишаються сліди
+void startTrails(byte fade)
+{
+  if (loadingFlag || sceneTime == 0)
+  {
+    startScene();
+    return;
+  }
+  fadeToBlackBy(leds, NUM_LEDS, fade);
+}
+
+const char SMALL_DIGITS[10][16] = {
+  "WWWW.WW.WW.WWWW", ".W.WW..W..W.WWW", "WWW..WWWWW..WWW", "WWW..W.WW..WWWW", "W.WW.WWWW..W..W",
+  "WWWW..WWW..WWWW", "WWWW..WWWW.WWWW", "WWW..W..W.W..W.", "WWWW.WWWWW.WWWW", "WWWW.WWWW..WWWW"};
+
+void drawSmallNumber(int number, int left, int bottom, CRGB color)
+{
+  byte digits[4];
+  byte count = 0;
+  do
+  {
+    digits[count++] = number % 10;
+    number /= 10;
+  } while (number && count < 4);
+  for (byte n = 0; n < count; n++)
+  {
+    const char *pixels = SMALL_DIGITS[digits[count - 1 - n]];
+    for (byte i = 0; i < 15; i++)
+    {
+      if (pixels[i] == 'W')
+      {
+        dot(left + n * 4 + i % 3, bottom + 4 - i / 3, color);
+      }
+    }
+  }
+}
+
+// ---------- Різдвяний феєрверк: вибухи складаються у фігурки ----------
+
+#define BURST_W 9
+const char BURST_STAR[] PROGMEM =
+  "....Y...."
+  "....Y...."
+  "...YYY..."
+  "YYYYYYYYY"
+  ".YYYYYYY."
+  "..YYYYY.."
+  "..YYYYY.."
+  ".YYY.YYY."
+  ".Y.....Y.";
+const char BURST_TREE[] PROGMEM =
+  "....Y...."
+  "....E...."
+  "...EEE..."
+  "..EERE..."
+  "...EEE..."
+  "..EEEYE.."
+  ".EECEEEE."
+  "EEEEERECE"
+  "....b....";
+const char BURST_FLAKE[] PROGMEM =
+  "....I...."
+  ".I..I..I."
+  "..I.I.I.."
+  "...III..."
+  "IIIIWIIII"
+  "...III..."
+  "..I.I.I.."
+  ".I..I..I."
+  "....I....";
+const char BURST_BELL[] PROGMEM =
+  "....R...."
+  "...YYY..."
+  "..YYYYY.."
+  "..YYYYY.."
+  "..YYYYY.."
+  ".YYYYYYY."
+  ".YYYYYYY."
+  "YYYYYYYYY"
+  "....O....";
+const char BURST_GIFT[] PROGMEM =
+  ".YY...YY."
+  "..YY.YY.."
+  "RRRYYYRRR"
+  "RRRYYYRRR"
+  "YYYYYYYYY"
+  "RRRYYYRRR"
+  "RRRYYYRRR"
+  "RRRYYYRRR"
+  "RRRYYYRRR";
+const char BURST_HEART[] PROGMEM =
+  "........."
+  ".RR...RR."
+  "RRRR.RRRR"
+  "RRRRRRRRR"
+  "RRRRRRRRR"
+  ".RRRRRRR."
+  "..RRRRR.."
+  "...RRR..."
+  "....R....";
+
+// Залп: крок пуску / 2, середина, фігура: 0 - зірка, 1 - ялинка, 2 - сніжинка, 3 - дзвін, 4 - подарунок, 5 - серце, 9 - золота верба
+#define BURSTS 14
+const byte BURST[BURSTS][3] = {
+  {0, 8, 0}, {17, 33, 2}, {36, 14, 1}, {57, 6, 3}, {63, 34, 4}, {82, 10, 9},
+  {85, 33, 9}, {89, 10, 0}, {91, 33, 0},
+  {112, 4, 1}, {114, 15, 0}, {118, 27, 4}, {120, 38, 1}, {144, 33, 9}};
+#define BURST_RISE 16 // Кроків від пуску до вибуху
+
+void drawBurst(const byte *burst, int t)
+{
+  const char *const shapes[] = {BURST_STAR, BURST_TREE, BURST_FLAKE, BURST_BELL, BURST_GIFT, BURST_HEART};
+  const float cx = burst[1], cy = 5;
+  if (t < 0)
+  {
+    return;
+  }
+  if (t < BURST_RISE) // Ракета
+  {
+    const float left = 1 - t / (float)BURST_RISE;
+    addLight(cx + sinf(t * 0.9f) * 0.3f, cy - (cy + 1) * left * left, CRGB(255, 140, 50));
+    return;
+  }
+  t -= BURST_RISE;
+  if (t < 3)
+  {
+    drawDisc(cx, cy, 1 + t * 0.8f, CRGB(255, 235, 200), 1 - t * 0.3f);
+  }
+  if (burst[2] == 9)
+  {
+    const int life = 46;
+    const float spread = 1 - expf(-0.2f * (t + 1)), light = 1 - t / (float)life;
+    for (byte i = 0; i < 27 && t < life; i++)
+    {
+      const byte ring = i < 15 ? 0 : i < 23 ? 1 : 2;
+      const float angle = i * TURN / (ring == 0 ? 15 : ring == 1 ? 8 : 4) + ring * 0.4f + cx * 0.37f;
+      const float radius = 7.5f * (ring == 0 ? 1 : ring == 1 ? 0.6f : 0.25f);
+      const CRGB color = CRGB(255, 120, 14) % scale8(light * 255, light < 0.5f ? random8(60, 255) : 255);
+      addLight(cx + cosf(angle) * radius * spread, cy + 1 + sinf(angle) * radius * 0.7f * spread - 0.004f * t * t, color);
+    }
+    return;
+  }
+  const int hold = 34, life = hold + 18; // Фігурка тримається, а тоді осипається
+  if (t >= life)
+  {
+    return;
+  }
+  const char *pixels = shapes[burst[2]];
+  const float spread = 1 - expf(-0.42f * (t + 1));
+  for (int i = 0; i < BURST_W * 9; i++)
+  {
+    if (pixels[i] == '.')
+    {
+      continue;
+    }
+    const int8_t dx = i % BURST_W - 4, dy = 4 - i / BURST_W;
+    CRGB color = spriteColor(pixels[i]);
+    if (t < 10) // Спершу все сліпуче біле
+    {
+      color = mixColors(CRGB(255, 220, 170), color, t / 10.0f);
+    }
+    else if (random8() < 14) // Мерехтить
+    {
+      color = CRGB(255, 225, 180);
+    }
+    if (t < 10)
+    {
+      addLight(cx + dx * spread, cy + dy * spread, color);
+      continue;
+    }
+    if (t < hold)
+    {
+      dot(cx + dx, cy + dy, color);
+      continue;
+    }
+    const float fall = t - hold, own = (i * 37 % 10) / 10.0f;
+    const float light = 1 - fall / (life - hold);
+    addLight(cx + dx * (1 + fall * 0.012f), cy + dy - (0.02f + own * 0.02f) * fall * fall * 0.6f, color % scale8(light * 255, random8(40, 255)));
+  }
+}
+
+void fireworksScene()
+{
+  startTrails(150);
+  for (byte i = 0; i < BURSTS; i++)
+  {
+    drawBurst(BURST[i], sceneTime - BURST[i][0] * 2);
+  }
+  endScene(336);
+}
+
+// ---------- Чотири подарунки, а в них 2027 ----------
+
+#define YEARGIFTS_BOX_W 10
+const char YEARGIFTS_LID[] PROGMEM =
+  "..11..11.."
+  "...1111..."
+  "0000110000"
+  "0000110000";
+const char YEARGIFTS_BOX[] PROGMEM =
+  ".00011000."
+  ".00011000."
+  ".11111111."
+  ".00011000."
+  ".00011000."
+  ".00011000.";
+#define YEARGIFTS_DIGIT_W 8
+const char YEARGIFTS_TWO[] PROGMEM =
+  ".222222."
+  "22222222"
+  "22...222"
+  "....222."
+  "..2222.."
+  ".222...."
+  "22222222"
+  "22222222";
+const char YEARGIFTS_ZERO[] PROGMEM =
+  ".222222."
+  "22222222"
+  "22....22"
+  "22....22"
+  "22....22"
+  "22....22"
+  "22222222"
+  ".222222.";
+const char YEARGIFTS_SEVEN[] PROGMEM =
+  "22222222"
+  "22222222"
+  ".....222"
+  "....222."
+  "...222.."
+  "...222.."
+  "..222..."
+  "..222...";
+#define YEARGIFTS_HAT_W 9
+const char YEARGIFTS_HAT[] PROGMEM =
+  "....RRR.."
+  "..RRRRRWW"
+  ".WWWWWWW.";
+
+// Висота над підлогою: падає і двічі підстрибує. t - кроки від початку падіння
+float yeargiftsBounce(int t, float from)
+{
+  if (t < 0)
+  {
+    return from;
+  }
+  if (t < 10)
+  {
+    return from * (1 - t * t / 100.0f);
+  }
+  const int s = t - 10;
+  if (s < 10)
+  {
+    return 2.4f * (1 - (s - 5) * (s - 5) / 25.0f);
+  }
+  return s < 16 ? 0.9f * (1 - (s - 13) * (s - 13) / 9.0f) : 0;
+}
+
+void yeargiftsScene()
+{
+  const CRGB paper[] = {CRGB(150, 0, 3), CRGB(0, 72, 9), CRGB(0, 34, 150), CRGB(115, 0, 68)};
+  const CRGB ribbon[] = {CRGB(215, 120, 0), CRGB(180, 0, 0), CRGB(125, 132, 150), CRGB(215, 120, 0)};
+  const char *const digits[] = {YEARGIFTS_TWO, YEARGIFTS_ZERO, YEARGIFTS_TWO, YEARGIFTS_SEVEN};
+  startScene();
+  const int t = sceneTime;
+  const int all = 196; // Усі цифри на місці, падають шапки
+  drawStars();
+  if (t > all && t % 2)
+  {
+    addSpark(random(WIDTH), random(4, HEIGHT), random(150, 255), random(1, 255));
+  }
+  for (byte i = 0; i < SPARKS && t % 4 == 0; i++) // Конфеті падає
+  {
+    sparkY[i]--;
+  }
+  drawSparks(7);
+  for (byte n = 0; n < 4; n++)
+  {
+    const int left = n * 11 + n / 2; // По два у кожній секції
+    const int open = 62 + n * 32; // Коли розкривається
+    const int floorY = roundf(yeargiftsBounce(t - n * 8, 14));
+    const boolean dance = t >= all + 62;
+    const CRGB colors[] = {paper[n], ribbon[n], dance ? CRGB(CHSV((t - all) * 4 + n * 40, 235, 190)) : CRGB(195, 105, 0)};
+    if (t < open)
+    {
+      const boolean shaking = t > open - 20;
+      const int shake = shaking ? (t / 2 % 4 == 1) - (t / 2 % 4 == 3) : 0;
+      drawArt(YEARGIFTS_BOX, YEARGIFTS_BOX_W, left + shake, floorY, false, colors);
+      drawArt(YEARGIFTS_LID, YEARGIFTS_BOX_W, left + shake, floorY + 6 + (shaking && t / 3 % 2), false, colors);
+      continue;
+    }
+    const int s = t - open;
+    if (s < 22) // Коробка опускається, кришка летить угору
+    {
+      drawArt(YEARGIFTS_BOX, YEARGIFTS_BOX_W, left, -s / 2, false, colors);
+    }
+    int up = s < 8 ? s - 8 : s < 18 ? roundf(2.6f * (1 - (s - 13) * (s - 13) / 25.0f)) : 0;
+    if (dance && (t + n * 5) % 20 < 8) // Танцюють хвилею
+    {
+      up = 1;
+    }
+    drawArt(digits[n], YEARGIFTS_DIGIT_W, left + 1, up, false, colors);
+    if (s < 14)
+    {
+      drawArt(YEARGIFTS_LID, YEARGIFTS_BOX_W, left + s / 5, 6 + s, false, colors);
+    }
+    const int hat = t - all - n * 11; // Шапка падає, цифра трохи присідає
+    if (hat >= 0)
+    {
+      const int high = hat < 9 ? roundf(12 - 12 * hat * hat / 81.0f) : hat < 13 ? 1 : 0;
+      drawArt(YEARGIFTS_HAT, YEARGIFTS_HAT_W, left + 1, 7 + high + up, false, colors);
+    }
+    if (s == 2)
+    {
+      for (byte i = 0; i < 9; i++)
+      {
+        addSpark(left + random(9), random(4, HEIGHT), 255, random(1, 255));
+      }
+    }
+  }
+  endScene(330);
+}
+
+// ---------- Малюнок на замерзлій шибці: ялинка, 2027, подарунок ----------
+
+byte wipedGlass[WIDTH][HEIGHT]; // Де іній стерли: 0 - цілий, 255 - чисте скло
+
+// Шлях пальця. Від'ємне число - палець відірвали від скла
+const int8_t FROST_FINGER[][2] = {
+  {5, 9}, {3, 7}, {4, 6}, {2, 4}, {3, 3}, {0, 1}, {10, 1}, {7, 3}, {8, 4}, {6, 6}, {7, 7}, {5, 9}, {-1, 0}, {5, 1}, {5, 0}, {-1, 0},
+  {13, 6}, {20, 6}, {20, 0}, {13, 0}, {13, 6}, {-1, 0}, {16, 6}, {16, 0}, {-1, 0}, {17, 6}, {17, 0}, {-1, 0},
+  {16, 7}, {14, 8}, {14, 9}, {15, 9}, {16, 7}, {-1, 0}, {17, 7}, {19, 8}, {19, 9}, {18, 9}, {17, 7}, {-1, 0},
+  {22, 7}, {23, 8}, {25, 8}, {26, 7}, {26, 6}, {22, 2}, {26, 2}, {-1, 0},
+  {29, 8}, {31, 8}, {32, 7}, {32, 3}, {31, 2}, {29, 2}, {28, 3}, {28, 7}, {29, 8}, {-1, 0},
+  {34, 7}, {35, 8}, {37, 8}, {38, 7}, {38, 6}, {34, 2}, {38, 2}, {-1, 0},
+  {40, 8}, {44, 8}, {44, 7}, {42, 5}, {42, 2}, {-1, 0}};
+
+void wipeFrost(float cx, float cy, byte clean)
+{
+  const int px = roundf(cx), py = roundf(cy);
+  if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT)
+  {
+    wipedGlass[px][py] = max(wipedGlass[px][py], clean);
+  }
+}
+
+void frostScene()
+{
+  static byte point;
+  static float fingerX, fingerY;
+  const byte points = sizeof(FROST_FINGER) / sizeof(FROST_FINGER[0]);
+  startScene();
+  const int t = sceneTime;
+  if (t == 0)
+  {
+    memset(wipedGlass, 0, sizeof(wipedGlass));
+    point = 0;
+  }
+  boolean touching = false;
+  if (t >= 42 && point < points)
+  {
+    float left = 1.6f; // Скільки палець проходить за крок
+    while (left > 0 && point < points)
+    {
+      if (point == 0 || FROST_FINGER[point - 1][0] < 0)
+      {
+        fingerX = FROST_FINGER[point][0];
+        fingerY = FROST_FINGER[point][1];
+        point++;
+      }
+      if (FROST_FINGER[point][0] < 0)
+      {
+        wipeFrost(fingerX, fingerY, 255);
+        point++;
+        break;
+      }
+      const float dx = FROST_FINGER[point][0] - fingerX, dy = FROST_FINGER[point][1] - fingerY;
+      const float away = sqrtf(dx * dx + dy * dy), step = min(0.4f, left);
+      if (away <= step)
+      {
+        fingerX = FROST_FINGER[point][0];
+        fingerY = FROST_FINGER[point][1];
+        point++;
+      }
+      else
+      {
+        fingerX += dx / away * step;
+        fingerY += dy / away * step;
+      }
+      wipeFrost(fingerX, fingerY, 255);
+      left -= step;
+      touching = true;
+    }
+  }
+
+  const float lamp = eased(30, 50) * (1 - eased(250, 276)); // Тепле світло з кімнати
+  const boolean ready = t >= 188; // Малюнок готовий: у кімнаті вмикають ялинку
+  for (int px = 0; px < WIDTH; px++)
+  {
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      const float grain = inoise8(px * 95 + py * 40, py * 110) / 255.0f;
+      const float edge = min(min(px, WIDTH - 1 - px) / 22.0f, min(py, HEIGHT - 1 - py) / 5.0f); // Замерзає від країв
+      const float frozen = constrain((t - 38 * (edge * 0.75f + grain * 0.45f)) / 8.0f, 0.0f, 1.0f);
+      const float melted = constrain((t - 258 - (HEIGHT - py) * 1.6f - grain * 22) / 9.0f, 0.0f, 1.0f);
+      const float ice = frozen * (1 - melted) * (1 - wipedGlass[px][py] / 255.0f);
+      CRGB warm = CRGB(255, 104, 8); // Що видно крізь стерте скло
+      if (px <= 10)
+      {
+        warm = py == 9 ? CRGB(255, 150, 0) : py == 0 ? CRGB(120, 40, 4) : CRGB(0, 190, 20);
+        if (ready && (px * 3 + py * 5 + t / 8) % 4 == 0 && py > 0 && py < 9)
+        {
+          warm = bulbColor(px + py * 2 + t / 8);
+        }
+      }
+      else if (px >= 12 && px < SECTION)
+      {
+        warm = px == 16 || px == 17 || py > 6 ? CRGB(255, 130, 0) : CRGB(255, 8, 0);
+      }
+      const CRGB color = mixColors(CRGB(4, 1, 0), warm, lamp * (0.86f + 0.14f * sinf(t * 0.23f + px * 0.2f)));
+      const float crystal = constrain((grain - 0.28f) * 2.1f, 0.0f, 1.0f);
+      CRGB white = mixColors(CRGB(3, 9, 26), CRGB(34, 54, 88), crystal * crystal);
+      if (frozen < 1 && frozen > 0.2f)
+      {
+        white = CRGB(110, 150, 195); // Край інею, що саме росте
+      }
+      dot(px, py, mixColors(color, white, ice));
+    }
+  }
+  for (byte i = 0; i < 3; i++) // Блиск кристалів
+  {
+    const int px = random(WIDTH), py = random(HEIGHT);
+    if (t > 36 && t < 256 && !wipedGlass[px][py])
+    {
+      glow(px, py, CRGB(150, 190, 255), 190);
+    }
+  }
+  if (touching)
+  {
+    drawDisc(fingerX, fingerY, 0.8f, CRGB(255, 190, 140), 1);
+  }
+  endScene(296);
+}
+
+// ---------- Село святкує: на площі засвічують ялинку ----------
+
+#define HOUSE_W 9
+const char HOUSE[] PROGMEM =
+  "......x.."
+  "...WW.x.."
+  "..wwwwx.."
+  ".wwwwwww."
+  "wwwwwwwww"
+  ".xxxxxxx."
+  ".xxxxxxx."
+  ".xxxxxxx.";
+#define TALL_HOUSE_W 7
+const char TALL_HOUSE[] PROGMEM =
+  "...W..."
+  "..www.."
+  ".wwwww."
+  "wwwwwww"
+  ".xxxxx."
+  ".xxxxx."
+  ".xxxxx."
+  ".xxxxx.";
+#define LONG_HOUSE_W 12
+const char LONG_HOUSE[] PROGMEM =
+  ".x.........."
+  ".xWWWWWWWW.."
+  ".wwwwwwwwww."
+  "wwwwwwwwwwww"
+  ".xxxxxxxxxx."
+  ".xxxxxxxxxx."
+  ".xxxxxxxxxx.";
+#define FIR_W 3
+const char FIR[] PROGMEM =
+  ".w."
+  ".g."
+  "wgw"
+  ".g."
+  "ggg"
+  ".b.";
+#define HARE_W 6
+const char HARE_JUMP[] PROGMEM =
+  "..WW.."
+  "WKWWW."
+  "FWWWWW"
+  "W....W";
+const char HARE_SIT[] PROGMEM =
+  ".W.W.."
+  ".W.W.."
+  "WKWWW."
+  "FWWWWW"
+  ".WW.WW";
+
+#define VILLAGE_TREE_W 9
+const char VILLAGE_TREE[] PROGMEM =
+  "....0...."
+  "....G...."
+  "...GGG..."
+  "...G1G..."
+  "..GGGGG.."
+  "..3GGG2.."
+  ".GGG1GGG."
+  ".G2GGG3G."
+  "....b....";
+
+// Вікна: стовпчик, ряд, ширина, висота, коли засвітити / 2, коли погасити / 2
+const byte VILLAGE_WINDOWS[][6] = {
+  {2, 2, 1, 2, 8, 136}, {5, 2, 1, 2, 22, 145}, {12, 4, 1, 1, 34, 128}, {14, 4, 1, 1, 15, 140}, {13, 2, 1, 1, 42, 150},
+  {35, 2, 2, 2, 12, 142}, {39, 2, 1, 2, 30, 132}, {42, 2, 2, 2, 25, 148}};
+
+void villageScene()
+{
+  startScene();
+  const int t = sceneTime;
+  const int lit = 108; // Ялинка загорілася
+  const float night = eased(10, 100);
+  drawSky(mixColors(CRGB(4, 4, 30), CRGB(1, 1, 9), night), mixColors(CRGB(40, 12, 26), CRGB(2, 3, 16), night));
+  if (night > 0.5f)
+  {
+    drawStars();
+  }
+  const float way = t / 320.0f; // Місяць пливе по дузі
+  drawDisc(28 + way * 13, 7.2f + 0.8f * sinf(way * TURN / 2), 1.5f, CRGB(150, 128, 80), 1);
+
+  drawSprite(HOUSE, HOUSE_W, 0, 1, false);
+  drawSprite(TALL_HOUSE, TALL_HOUSE_W, 10, 1, false);
+  drawSprite(LONG_HOUSE, LONG_HOUSE_W, 33, 1, false);
+  for (int px = 0; px < WIDTH; px++)
+  {
+    dot(px, 0, px * 7 % 5 < 2 ? CRGB(20, 28, 52) : CRGB(32, 43, 74));
+  }
+  for (const byte *window : VILLAGE_WINDOWS)
+  {
+    if (t < window[4] * 2 || t >= window[5] * 2)
+    {
+      continue;
+    }
+    fillBox(window[0], window[1], window[2], window[3], CRGB(225, 96, 8));
+    glow(window[0], 0, CRGB(225, 96, 8), 60); // Світло на снігу
+  }
+  if (t > 64) // Гірлянди під дахами
+  {
+    const byte eaves[][3] = {{0, 9, 4}, {10, 7, 5}, {33, 12, 4}};
+    for (byte n = 0; n < 3; n++)
+    {
+      for (byte i = 0; i < eaves[n][1]; i += 2)
+      {
+        if (t > 64 + n * 12 + i)
+        {
+          dot(eaves[n][0] + i, eaves[n][2], bulbColor(i / 2 + n) % byte((t / 8 + i / 2) % 2 ? 230 : 110));
+        }
+      }
+    }
+  }
+
+  // Ялинка: темний контур, щоб не зливалася з хатами, і лампочки
+  const float light = passed(lit, lit + 30);
+  const CRGB star = mixColors(CRGB(30, 14, 0), CRGB(255, 160, 10), light * (0.75f + 0.25f * sinf(t * 0.25f)));
+  CRGB colors[] = {star, CRGB(0, 0, 0), CRGB(0, 0, 0), CRGB(0, 0, 0)};
+  for (byte i = 1; i < 4; i++)
+  {
+    colors[i] = light > i * 0.3f ? bulbColor(t / 10 + i * 2) : CRGB(0, 40, 6);
+  }
+  drawArt(VILLAGE_TREE, VILLAGE_TREE_W, 23, 1, false, colors);
+  if (light > 0.95f)
+  {
+    const byte shine = sin8(t * 8);
+    for (int8_t i = -1; i <= 1; i += 2)
+    {
+      glow(27 + i, 9, CRGB(120, 70, 0), shine);
+    }
+    for (int px = 23; px < 34; px++)
+    {
+      glow(px, 0, bulbColor(t / 10 + px / 3), 60);
+    }
+  }
+
+  const byte chimneys[][2] = {{6, 9}, {34, 8}};
+  for (const byte *chimney : chimneys) // Дим
+  {
+    for (byte i = 0; i < 3; i++)
+    {
+      const float rise = fmodf(t * 0.05f + i * 0.9f + chimney[0], 2.7f);
+      addLight(chimney[0] + rise * 0.9f, chimney[1] + rise * 0.8f - 0.3f, CRGB(44, 44, 56) % byte(250 - rise * 85));
+    }
+  }
+  drawSnowfall();
+  if (t >= 150) // Заєць прискакав подивитися на ялинку, посидів і побіг далі
+  {
+    const int hop = 10, stop = 4; // Скільки стрибків до ялинки
+    const int in = t - 150, out = t - 238;
+    const int moves = out >= 0 ? stop + out / hop : min(in / hop, stop);
+    const int step = out >= 0 ? out % hop : in / hop < stop ? in % hop : hop;
+    const int up = step < 6 ? step * (6 - step) / 4 : 0;
+    const boolean looks = out < 0 && in >= hop * stop;
+    drawSprite(up ? HARE_JUMP : HARE_SIT, HARE_W, WIDTH + 5 - moves * 5 - (step < hop ? min(step, 5) : 0), up + (looks && in % 40 < 3), false);
+  }
+  endScene(320);
+}
+
+// ---------- Снігурі приміряють шапки ----------
+
+#define FINCH_W 13
+// 0 - чорно-синя шапочка, крила і хвіст, 1 - дзьоб, 2 - спина, 3 - груди, 4 - білий низ
+const char FINCH_SIT[] PROGMEM =
+  "........000.."
+  ".......00W01."
+  ".....2200033."
+  "....22223333."
+  "..0022223333."
+  ".0004223333.."
+  "000..44333...";
+const char FINCH_LOOK[] PROGMEM = // Озирається
+  "........000.."
+  "......10W00.."
+  ".....2200033."
+  "....22223333."
+  "..0022223333."
+  ".0004223333.."
+  "000..44333...";
+const char FINCH_BLIND[] PROGMEM = // Шапка на очах
+  "............."
+  ".......00001."
+  ".....2200033."
+  "....22223333."
+  "..0022223333."
+  ".0004223333.."
+  "000..44333...";
+const char FINCH_UP[] PROGMEM =
+  "..000........"
+  "...0002.000.."
+  "....00200W01."
+  "00.2222200033"
+  "00422223333.."
+  ".....43333..."
+  ".............";
+const char FINCH_DOWN[] PROGMEM =
+  "............."
+  "........000.."
+  ".......00W01."
+  "00.2222200033"
+  "00422223333.."
+  "....0024333.."
+  "...000.......";
+#define FINCH_HAT_W 7
+const char FINCH_HAT[] PROGMEM =
+  ".RRRR.."
+  "WWWWWW.";
+
+// Птах: звідки прилітає (-1 зліва, 1 справа), місце на гілці, коли сідає / 2, коли впаде шапка / 2
+const int8_t FINCHES[][4] = {{-1, 5, 14, 50}, {1, 26, 34, 62}};
+
+void finchScene()
+{
+  const CRGB colors[] = {CRGB(8, 16, 72), CRGB(150, 110, 60), CRGB(82, 92, 120), CRGB(225, 0, 4), CRGB(180, 190, 210)};
+  startScene();
+  const int t = sceneTime;
+  const int leave = 262; // Усі разом злітають
+  drawStars();
+  drawSnowfall();
+  int bend = 0; // Гілка прогинається, коли хтось сідає або злітає
+  for (const int8_t *finch : FINCHES)
+  {
+    const int since = t - finch[2] * 2;
+    bend |= since >= 0 && since < 4;
+  }
+  for (byte i = 0; i < 2; i++)
+  {
+    const int side = FINCHES[i][0], land = FINCHES[i][2] * 2, home = FINCHES[i][1];
+    const int hat = t - FINCHES[i][3] * 2; // Кроків після того, як шапка долетіла
+    const boolean last = i == 1;            // Останньому шапка завелика
+    if (t < land - 26)
+    {
+      continue;
+    }
+    int left = home, bottom = 1 - bend;
+    const char *pose = FINCH_SIT;
+    boolean turned = side > 0;
+    boolean blind = false;
+    if (t < land) // Прилітає
+    {
+      const float rest = 1 - passed(land - 26, land);
+      pose = t / 3 % 2 ? FINCH_UP : FINCH_DOWN;
+      left = home + side * 32 * rest;
+      bottom = 1 + roundf(3 * rest * rest + (rest > 0.1f));
+    }
+    else if (t < leave + i * 4)
+    {
+      blind = last && hat >= 0 && hat < 46;
+      pose = (t + i * 31) % 62 < 16 && hat < 0 ? FINCH_LOOK : FINCH_SIT;
+      if (blind)
+      {
+        pose = FINCH_BLIND;
+        left += hat > 18 && hat < 42 ? (hat / 2 % 4 == 1) - (hat / 2 % 4 == 3) : 0; // Трясе головою
+      }
+      if (hat >= 0 && hat < 4) // Шапка впала: присів
+      {
+        bottom--;
+      }
+      if (t > 190 && (t + i * 8) % 24 < 6) // Пританцьовують
+      {
+        bottom--;
+      }
+    }
+    else // Злітають
+    {
+      const float gone = (t - leave - i * 4) / 26.0f;
+      pose = t / 3 % 2 ? FINCH_UP : FINCH_DOWN;
+      turned = i == 1;
+      left = home + (turned ? -32 : 34) * gone * gone;
+      bottom = 1 + roundf(9 * gone * gone);
+    }
+    drawArt(pose, FINCH_W, left, bottom, turned, colors);
+    if (hat > -12)
+    {
+      const boolean flying = t >= leave + i * 4;
+      const int head = 6;
+      const int high = hat < 0 ? hat * hat / 12 : 0;
+      const int down = flying ? 1 : blind ? 2 : 0;
+      drawSprite(FINCH_HAT, FINCH_HAT_W, left + (turned ? FINCH_W - FINCH_HAT_W - head : head), bottom + 7 - down + high, turned);
+    }
+  }
+  for (int px = 0; px < WIDTH; px++) // Гілка попереду: хвоя, сніг, лампочки
+  {
+    dot(px, 0, px % 3 ? CRGB(0, 66, 9) : CRGB(0, 34, 5));
+    if (px % 4 == 1 && !bend)
+    {
+      dot(px, 1, CRGB(0, 44, 6));
+    }
+    if (px % 5 == 2)
+    {
+      dot(px, 0, bulbColor(px / 5) % byte(90 + scale8(sin8(t * 7 + px * 50), 165)));
+    }
+  }
+  endScene(300);
+}
+
+// ---------- Різдвяна вишивка: зірки і ялинки ----------
+
+#define STITCH_W 9
+const char STITCH_STAR[] PROGMEM =
+  "..R...R.."
+  "..RR.RR.."
+  "RRKR.RKRR"
+  ".RRKRKRR."
+  "...RKR..."
+  ".RRKRKRR."
+  "RRKR.RKRR"
+  "..RR.RR.."
+  "..R...R..";
+const char STITCH_TREE[] PROGMEM =
+  "....K...."
+  "...KRK..."
+  "..KRRRK.."
+  "...KRK..."
+  "..KRKRK.."
+  ".KRRKRRK."
+  "..KRKRK.."
+  ".KRRKRRK."
+  "KRRRKRRRK";
+
+// Колір стібка. part: 0 - червоне з чорним, 1 - святкові кольори
+CRGB stitchColor(int px, int py, float part)
+{
+  const CRGB linen = CRGB(25, 22, 18);
+  if (py == 0)
+  {
+    return px % 4 == 0 ? mixColors(CRGB(0, 0, 0), CRGB(0, 70, 10), part) : px % 4 == 2 ? CRGB(180, 0, 4) : linen;
+  }
+  const byte places[] = {1, 11, 23, 34}; // По зірці і ялинці у кожній секції
+  byte n = 3;
+  while (n > 0 && px < places[n])
+  {
+    n--;
+  }
+  const int column = px - places[n];
+  if (column < 0 || column >= STITCH_W)
+  {
+    return linen;
+  }
+  const boolean tree = n % 2;
+  const char letter = (tree ? STITCH_TREE : STITCH_STAR)[(HEIGHT - 1 - py) * STITCH_W + column];
+  if (letter == '.')
+  {
+    return linen;
+  }
+  if (tree)
+  {
+    const CRGB light = (px * 5 + py * 3 + sceneTime / 9) % 5 == 0 ? bulbColor(px + py + sceneTime / 9) : CRGB(0, 120, 14);
+    return letter == 'K' ? mixColors(CRGB(0, 0, 0), CRGB(0, 48, 6), part) : mixColors(CRGB(180, 0, 4), light, part);
+  }
+  return letter == 'K' ? mixColors(CRGB(0, 0, 0), CRGB(180, 0, 4), part) : mixColors(CRGB(180, 0, 4), CRGB(205, 112, 0), part);
+}
+
+void embroideryScene()
+{
+  startScene();
+  const int t = sceneTime;
+  const int done = t * 3; // По три стібки за крок
+  for (int px = 0; px < WIDTH; px++)
+  {
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      const int number = px * HEIGHT + (px % 2 ? HEIGHT - 1 - py : py); // Голка йде вгору і вниз
+      CRGB color = CRGB(25, 22, 18);
+      if (number < done)
+      {
+        const float wave = t - 160 - px * 0.9f; // Хвиля перефарбовує нитки і повертає назад
+        const float part = constrain(wave / 6, 0.0f, 1.0f) - constrain((wave - 104) / 6, 0.0f, 1.0f);
+        color = stitchColor(px, py, part);
+        if (number > done - 10)
+        {
+          color = mixColors(color, CRGB(255, 200, 150), 0.35f);
+        }
+      }
+      dot(px, py, color);
+    }
+  }
+  if (done < NUM_LEDS) // Голка
+  {
+    const int px = done / HEIGHT, row = done % HEIGHT, py = px % 2 ? HEIGHT - 1 - row : row;
+    dot(px, py, CRGB(255, 255, 255));
+    dot(px + 1, py + 1, CRGB(190, 200, 225));
+    dot(px + 2, py + 2, CRGB(130, 140, 170));
+  }
+  endScene(320);
+}
+
+// ---------- Дзвони грають «Щедрика» ----------
+
+#define BELLS 4
+const float BELL_X[BELLS] = {5, 15.5f, 27.5f, 38};
+const float BELL_SIZE[BELLS] = {4.4f, 3.9f, 3.5f, 3.1f};
+
+// Скільки кроків тому вдарив дзвін, 999 - ще не бив
+int sinceStrike(byte bell, int t)
+{
+  const int bar = 24; // Такт: чверть, дві восьмі, чверть - сі, ля, сі, соль
+  const byte tune[][2] = {{3, 0}, {2, 8}, {3, 12}, {1, 16}};
+  int since = 999;
+  for (int start = 6; start <= t; start += bar)
+  {
+    const int number = start / bar;
+    for (const byte *note : tune)
+    {
+      if (note[0] == bell && t >= start + note[1])
+      {
+        since = t - start - note[1];
+      }
+    }
+    if (number >= 3 && bell == 0) // Вступає найбільший
+    {
+      since = t - start;
+      if (number >= 7 && t >= start + 12)
+      {
+        since = t - start - 12;
+      }
+    }
+  }
+  return since;
+}
+
+// Дзвін висить на гілці: cx - середина, size - половина ширини, sway - нахил без удару, since - кроків після удару
+void drawBell(float cx, float size, float sway, int since)
+{
+  const float high = size * 1.62f;
+  const float angle = sway + (since < 200 ? 0.5f * expf(-0.045f * since) * sinf(since * 0.4f) : 0);
+  const float flash = since < 200 ? expf(-0.14f * since) : 0;
+  const float turnSin = sinf(angle), turnCos = cosf(angle);
+  for (int px = cx - size - 3; px <= cx + size + 3; px++)
+  {
+    for (int py = 0; py < 9; py++)
+    {
+      const float dx = px - cx, dy = 8.6f - py;
+      const float u = dx * turnCos - dy * turnSin, v = dx * turnSin + dy * turnCos;
+      const float down = v / high;
+      if (down < -0.1f || down > 1.3f)
+      {
+        continue;
+      }
+      const float half = size * (down < 0.3f ? 0.3f + down * 1.1f : 0.63f + 0.37f * (down - 0.3f) * (down - 0.3f) / 0.49f);
+      const float part = constrain(half + 0.4f - fabsf(u), 0.0f, 1.0f) * constrain(high + 0.5f - v, 0.0f, 1.0f);
+      if (part > 0)
+      {
+        const float shade = constrain(0.75f - u / half * 0.5f, 0.15f, 1.0f) * (down > 0.82f ? 1.15f : 0.85f);
+        const CRGB gold = mixColors(CRGB(12, 3, 0), CRGB(112, 46, 1), shade);
+        mixPixel(px, py, mixColors(gold, CRGB(255, 180, 50), flash), part);
+      }
+    }
+  }
+  const float clapper = angle * 2.4f;
+  drawDisc(cx + sinf(clapper) * high * 0.9f, 8.6f - high - 0.4f, 0.6f, CRGB(150, 60, 0), 1);
+}
+
+void bellsScene()
+{
+  startScene();
+  for (int px = 0; px < WIDTH; px++) // Ялинова гілка
+  {
+    dot(px, 9, px * 3 % 5 < 3 ? CRGB(0, 62, 10) : CRGB(0, 26, 4));
+    if (px % 6 == 1)
+    {
+      dot(px, 9, CRGB(CHSV(px * 37, 240, sin8(sceneTime * 5 + px * 20))));
+    }
+  }
+  for (byte bell = 0; bell < BELLS; bell++)
+  {
+    drawBell(BELL_X[bell], BELL_SIZE[bell], 0, sinceStrike(bell, sceneTime));
+    dot(roundf(BELL_X[bell]), 9, CRGB(235, 0, 0));
+  }
+  endScene(290);
+}
+
+// ---------- Дракон ----------
+
+#define DRAGON_HEAD_W 11
+const char DRAGON_HEAD[] PROGMEM =
+  "Y...Y......"
+  ".YY..Y....."
+  "..RRRRR...."
+  ".RRRWKRRRRR"
+  "YRRRRRRRRRR"
+  "YRRRRRWRWR."
+  ".YRRRRRRR..";
+const char DRAGON_ROAR[] PROGMEM =
+  "Y...Y......"
+  ".YY..Y..RRR"
+  "..RRRRRRRRR"
+  ".RRRWKRWRW."
+  "YRRRRRA...."
+  "YRRRRRAWA.."
+  ".YRRRRRRRR.";
+
+float dragonPath(float px, int t)
+{
+  return 4.4f + 2.3f * sinf(px * 0.27f + t * 0.02f);
+}
+
+// Вогонь із пащі вправо від точки
+void drawFlame(int fromX, float fromY, float length, int t)
+{
+  for (int dx = 0; dx < length; dx++)
+  {
+    const float half = 0.6f + dx * 0.2f;
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      const float off = fabsf(py - fromY);
+      const float heat = constrain((half + 0.6f - off) / 1.4f, 0.0f, 1.0f) * (1 - dx / (length + 1)) * (0.45f + inoise8(dx * 60 - t * 90 + 60000, py * 90) / 200.0f);
+      CRGB color = heat > 0.66f ? mixColors(CRGB(255, 110, 0), CRGB(255, 220, 110), (heat - 0.66f) * 3) : mixColors(CRGB(90, 0, 0), CRGB(255, 110, 0), heat * 1.5f);
+      mixPixel(fromX + dx, py, color, min(1.0f, heat * 2.4f));
+    }
+  }
+}
+
+void dragonScene()
+{
+  startScene();
+  const int pass = 160; // Кроків на один проліт
+  const boolean back = sceneTime >= pass;
+  const int t = sceneTime % pass;
+  drawStars();
+  for (byte i = 0; i < 5; i++) // Хмари
+  {
+    const float cx = fmodf(i * 13 + (back ? -1 : 1) * sceneTime * -0.07f + 120, 60) - 7;
+    const float cy = i % 2 ? 9.2f : 0.2f;
+    drawDisc(cx, cy, 1.5f, CRGB(26, 30, 52), 0.8f);
+    drawDisc(cx + 2.2f, cy + (i % 2 ? 0.3f : -0.3f), 1.8f, CRGB(34, 38, 62), 0.8f);
+    drawDisc(cx + 4.4f, cy, 1.2f, CRGB(26, 30, 52), 0.8f);
+  }
+  wallW = WALL_W; // Дракон пролітає за стіною
+  wallAt = back ? WIDTH - SECTION : SECTION;
+  const float head = -11 + t * 0.62f;
+  for (int s = 40; s >= 3; s--) // Тулуб від хвоста до шиї
+  {
+    const float px = head - s;
+    const float py = dragonPath(px, sceneTime);
+    const float radius = s < 8 ? 1.5f : 1.65f * (1 - (s - 8) / 40.0f);
+    if (s % 4 == 0 && s < 36)
+    {
+      drawDisc(px, py + radius + 0.9f, 0.5f, CRGB(255, 140, 0), 1); // Гребінь
+    }
+    if (s == 12 || s == 13 || s == 25 || s == 26)
+    {
+      drawDisc(px + sinf(t * 0.3f + s) * 0.8f, py - radius - 0.8f, 0.5f, CRGB(200, 90, 0), 1); // Лапи
+    }
+    drawDisc(px, py, radius, s % 4 < 2 ? CRGB(215, 10, 0) : CRGB(140, 4, 0), 1);
+    drawDisc(px, py - radius * 0.7f, radius * 0.3f, CRGB(255, 120, 10), 0.8f); // Золоте черево
+  }
+  const float tailX = head - 41;
+  drawDisc(tailX, dragonPath(tailX, sceneTime) + 0.5f, 0.8f, CRGB(255, 150, 0), 1);
+  drawDisc(tailX - 1.4f, dragonPath(tailX, sceneTime) + 1.3f, 0.5f, CRGB(255, 80, 0), 1);
+
+  const int mouth = constrain(int(roundf(dragonPath(head + 2, sceneTime))), 3, 6);
+  const boolean roar = (t >= 48 && t < 76) || (back && t >= 24 && t < 40);
+  drawSprite(roar ? DRAGON_ROAR : DRAGON_HEAD, DRAGON_HEAD_W, head - 3, mouth - 3, false);
+  if (roar)
+  {
+    const int s = t < 45 ? t - 24 : t - 48;
+    drawFlame(head + 5, mouth, min(22.0f, s * 1.6f), sceneTime);
+  }
+  if (back)
+  {
+    mirrorMatrix();
+  }
+  endScene(pass * 2);
+}

@@ -1,0 +1,1158 @@
+// Прототип: сцени з фігурками. Кожна сцена - звичайний ефект, один виклик - один крок.
+// Фігурки намальовані буквами: рядок тексту - ряд діодів, буква - колір, крапка - прозоро.
+
+// Матриця висить у двох секціях по три вікна, між секціями - стіна.
+#define SECTION 21 // Стовпчиків у лівій секції, решта - у правій
+#define WALL_W 4   // Скільки стовпчиків помістилося б за стіною
+int wallW = 0;         // WALL_W - фігурки проходять за стіною, 0 - стіни для них нема
+int wallAt = SECTION;  // Де починається стіна. Якщо картинку потім віддзеркалюють, то на стовпчик раніше
+int worldShift = 0;    // Зсуває все, що малюють далі
+int worldMirror = -1;  // Від 0: малює дзеркально, px стає worldMirror - px
+int clipLeft = -99;    // Лівіше цього стовпчика не малює
+
+// Стовпчик сцени -> стовпчик матриці. false - цього місця не видно
+boolean onMatrix(int &px)
+{
+  px = (worldMirror < 0 ? px : worldMirror - px) + worldShift;
+  if (px >= wallAt)
+  {
+    if (px < wallAt + wallW)
+    {
+      return false;
+    }
+    px -= wallW;
+  }
+  return px >= 0 && px < WIDTH && px >= clipLeft;
+}
+
+void dot(int px, int py, CRGB color)
+{
+  if (onMatrix(px))
+  {
+    drawPixelXY(px, py, color);
+  }
+}
+
+// Права секція дзеркально повторює ліву
+void twinSection()
+{
+  for (int px = 0; px < SECTION; px++)
+  {
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      leds[getPixelNumber(WIDTH - 2 - px, py)] = leds[getPixelNumber(px, py)]; // Права ширша, тому з краю лишається стовпчик
+    }
+  }
+}
+
+void resetWorld()
+{
+  wallW = worldShift = 0;
+  wallAt = SECTION;
+  worldMirror = -1;
+  clipLeft = -99;
+}
+
+CRGB figureColor(char letter)
+{
+  switch (letter)
+  {
+    case 'W': return CRGB(190, 200, 220); // Сніг, борода
+    case 'w': return CRGB(45, 60, 100);   // Сніг у тіні
+    case 'R': return CRGB(235, 0, 0);     // Червоний
+    case 'r': return CRGB(75, 0, 4);      // Темно-червоний
+    case 'S': return CRGB(230, 110, 50);  // Шкіра
+    case 'B': return CRGB(125, 42, 5);    // Олень
+    case 'L': return CRGB(185, 80, 18);   // Мордочка, оленя
+    case 'p': return CRGB(235, 48, 28);   // Щоки
+    case 'b': return CRGB(42, 12, 1);     // Темно-коричневий
+    case 'T': return CRGB(200, 120, 40);  // Роги, мішок
+    case 'O': return CRGB(255, 60, 0);    // Морква
+    case 'Y': return CRGB(255, 150, 0);   // Золото
+    case 'y': return CRGB(34, 15, 0);     // Темне золото
+    case 'G': return CRGB(0, 80, 10);     // Ялинка
+    case 'g': return CRGB(0, 30, 5);      // Ялинка у тіні
+    case 'C': return CRGB(0, 90, 255);    // Блакитний
+    case 'H': return CRGB(40, 22, 150);   // Капелюх
+    case 'P': return CRGB(220, 0, 90);    // Рожевий
+    case 'M': return CRGB(60, 66, 80);    // Метал
+    default:  return CRGB(0, 0, 0);       // K - вимкнений діод
+  }
+}
+
+#define SNOWMAN_W 11
+const char SNOWMAN_REST[] PROGMEM =
+  "....HHH...."
+  "...HHHHH..."
+  "...WWWWW..."
+  "...WKWKW..."
+  "...WWOOW..."
+  "b..RRRRR..b"
+  ".bWWWWWRWb."
+  "..WWWKWWW.."
+  "..WWWKWWW.."
+  "...WWWWW...";
+const char SNOWMAN_BLINK[] PROGMEM =
+  "....HHH...."
+  "...HHHHH..."
+  "...WWWWW..."
+  "...WwWwW..."
+  "...WWOOW..."
+  "b..RRRRR..b"
+  ".bWWWWWRWb."
+  "..WWWKWWW.."
+  "..WWWKWWW.."
+  "...WWWWW...";
+const char SNOWMAN_WAVE1[] PROGMEM =
+  "....HHH...."
+  "...HHHHH..."
+  "...WWWWW..b"
+  "...WKWKW.b."
+  "...WWOOW.b."
+  "b..RRRRR.b."
+  ".bWWWWWRW.."
+  "..WWWKWWW.."
+  "..WWWKWWW.."
+  "...WWWWW...";
+const char SNOWMAN_WAVE2[] PROGMEM =
+  "....HHH...."
+  "...HHHHH..."
+  "...WWWWWb.."
+  "...WKWKW.b."
+  "...WWOOW.b."
+  "b..RRRRR.b."
+  ".bWWWWWRW.."
+  "..WWWKWWW.."
+  "..WWWKWWW.."
+  "...WWWWW...";
+#define HAT_W 5
+const char HAT[] PROGMEM =
+  ".HHH."
+  "HHHHH";
+
+#define SANTA_W 11
+const char SANTA_FRONT[] PROGMEM =
+  ".....RRR..."
+  "....RRRRRW."
+  "...WWWWW..."
+  "...SKSKS..."
+  "...WWSWW..."
+  "..RWWWWWR.."
+  ".RRRWWWRRR."
+  ".S.KKYKK.S."
+  "...RRRRR..."
+  "...bb.bb...";
+const char SANTA_CHEER[] PROGMEM =
+  ".....RRR..."
+  "S...RRRRRWS"
+  "R..WWWWW..R"
+  "RR.SKSKS.RR"
+  ".R.WWSWW.R."
+  ".RRWWWWWRR."
+  "...RWWWR..."
+  "...KKYKK..."
+  "...RRRRR..."
+  "...bb.bb...";
+const char SANTA_WALK1[] PROGMEM =
+  ".....RRR..."
+  "...WRRRR..."
+  "....WWWWW.."
+  ".TT.SSKS..."
+  "TTTTWWWSW.."
+  "TTTTRWWWW.."
+  "TTTTRRRRRS."
+  ".TT.KKKYK.."
+  "....RRRRR.."
+  "....bb.bb..";
+const char SANTA_WALK2[] PROGMEM =
+  ".....RRR..."
+  "...WRRRR..."
+  "....WWWWW.."
+  ".TT.SSKS..."
+  "TTTTWWWSW.."
+  "TTTTRWWWW.."
+  "TTTTRRRRRS."
+  ".TT.KKKYK.."
+  "....RRRRR.."
+  ".....bbb...";
+const char SANTA_THROW[] PROGMEM =
+  ".....RRR..."
+  "...WRRRR..S"
+  "....WWWWW.R"
+  "....SSKS.RR"
+  "....WWWSWR."
+  "....RWWWW.."
+  "....RRRRR.."
+  "....KKKYK.."
+  "....RRRRR.."
+  "....bb.bb..";
+const char SANTA_READY[] PROGMEM =
+  ".....RRR..."
+  "...WRRRR..."
+  "....WWWWW.."
+  "....SSKS..."
+  "....WWWSW.."
+  "....RWWWW.."
+  "....RRRRRS."
+  "....KKKYK.."
+  "....RRRRR.."
+  "....bb.bb..";
+
+#define DEER_W 12
+const char DEER_WALK1[] PROGMEM =
+  ".......T..T."
+  ".......TT.T."
+  "........TTT."
+  ".......BBB.."
+  ".......BKBBb"
+  "wBBBBBBBB..."
+  ".BBBBBBBB..."
+  ".BBBBBBB...."
+  ".B.b..b.B..."
+  "B..b..b..B..";
+const char DEER_WALK2[] PROGMEM =
+  ".......T..T."
+  ".......TT.T."
+  "........TTT."
+  ".......BBB.."
+  ".......BKBBb"
+  "wBBBBBBBB..."
+  ".BBBBBBBB..."
+  ".BBBBBBB...."
+  ".b.B..B.b..."
+  "b..B..B..b..";
+const char DEER_STAND[] PROGMEM =
+  ".......T..T."
+  ".......TT.T."
+  "........TTT."
+  ".......BBB.."
+  ".......BKBBb"
+  "wBBBBBBBB..."
+  ".BBBBBBBB..."
+  ".BBBBBBB...."
+  ".B.b..b.B..."
+  ".B.b..b.B...";
+const char DEER_BACK[] PROGMEM =
+  "..T..T......"
+  "..T.TT......"
+  "..TTT......."
+  "...BBB......"
+  ".bBBKB......"
+  "wBB.BBBBB..."
+  ".BBBBBBBB..."
+  ".BBBBBBB...."
+  ".B.b..b.B..."
+  ".B.b..b.B...";
+#define FAWN_W 8
+const char FAWN1[] PROGMEM =
+  ".....LL."
+  ".....LKb"
+  "wLLLLL.."
+  ".LWLLL.."
+  ".L.b.L.."
+  "L..b..L.";
+const char FAWN2[] PROGMEM =
+  ".....LL."
+  ".....LKb"
+  "wLLLLL.."
+  ".LLLWL.."
+  "..Lb.L.."
+  "..b.L...";
+
+#define RUN_W 11
+const char DEER_RUN1[] PROGMEM =
+  ".......T.T."
+  ".......TTT."
+  "........BB."
+  ".......BBBb"
+  "w.....BBB.."
+  ".BBBBBBB..."
+  ".BBBBBBB..."
+  ".Bb....Bb.."
+  "Bb......Bb.";
+const char DEER_RUN2[] PROGMEM =
+  ".......T.T."
+  ".......TTT."
+  "........BB."
+  ".......BBBb"
+  "w.....BBB.."
+  ".BBBBBBB..."
+  ".BBBBBBB..."
+  "..B.b.B.b.."
+  "..Bb...Bb..";
+const char DEER_RUN3[] PROGMEM =
+  ".......T.T."
+  ".......TTT."
+  "........BB."
+  ".......BBBb"
+  "w.....BBB.."
+  ".BBBBBBB..."
+  ".BBBBBBB..."
+  "..Bb.Bb...."
+  "...Bb.Bb...";
+
+#define SLEIGH_W 13
+const char SLEIGH[] PROGMEM =
+  ".....RRR....."
+  "...WRRRR....."
+  ".TT.WWWWW...."
+  "TTT.SSKS....."
+  "TTTTWWWSW...."
+  "rrrrRWWRRS.rr"
+  "rYrrrYrrrYrr."
+  ".rrrrrrrrr..Y"
+  "YYYYYYYYYYYY.";
+const char SLEIGH_WAVE[] PROGMEM =
+  ".....RRR....."
+  "...WRRRR....."
+  ".TT.WWWWW.S.."
+  "TTT.SSKS..R.."
+  "TTTTWWWSWR..."
+  "rrrrRWWRR..rr"
+  "rYrrrYrrrYrr."
+  ".rrrrrrrrr..Y"
+  "YYYYYYYYYYYY.";
+
+#define TREE_W 9
+const char TREE[] PROGMEM =
+  "........."
+  "....G...."
+  "...GGG..."
+  "..gGGGg.."
+  "...GGG..."
+  "..GGGGG.."
+  ".gGGGGGg."
+  "..GGGGG.."
+  ".GGGGGGG."
+  "....b....";
+#define SMALL_TREE_W 5
+const char SMALL_TREE[] PROGMEM =
+  "..w.."
+  ".wgw."
+  "..g.."
+  ".wgw."
+  "ggggg"
+  "..b..";
+
+#define GIFT_W 3
+const char GIFT_RED[] PROGMEM = "RYR" "YYY" "RYR";
+const char GIFT_BLUE[] PROGMEM = "CWC" "WWW" "CWC";
+const char GIFT_PINK[] PROGMEM = "PYP" "YYY" "PYP";
+
+#define LOCO_W 14
+const char LOCO[] PROGMEM =
+  "RRRRRR........"
+  ".RYYR....YYY.."
+  ".RYYR.....G..."
+  ".RRRRGGGGGGGG."
+  ".RRRRGGGGGGGGY"
+  ".RRRRGGGGGGGG."
+  "rrrrrrrrrrrrrr";
+#define WAGON_W 11
+
+// ---------- спільне для всіх сцен ----------
+
+uint16_t sceneTime = 0; // Крок сцени
+
+// left, bottom - лівий нижній кут фігурки, mirror - повернути в інший бік
+void drawFigure(const char *pixels, byte width, int left, int bottom, boolean mirror)
+{
+  const int height = strlen(pixels) / width;
+  for (int row = 0; row < height; row++)
+  {
+    for (int i = 0; i < width; i++)
+    {
+      const char letter = pixels[row * width + i];
+      if (letter != '.')
+      {
+        dot(left + (mirror ? width - 1 - i : i), bottom + height - 1 - row, figureColor(letter));
+      }
+    }
+  }
+}
+
+// Додає світло до того, що вже намальовано. level - від 0 до 255
+void glow(int px, int py, CRGB color, byte level)
+{
+  if (py < 0 || py >= HEIGHT || !onMatrix(px))
+  {
+    return;
+  }
+  color.nscale8_video(level);
+  leds[getPixelNumber(px, py)] += color;
+}
+
+void drawStars()
+{
+  for (byte i = 0; i < 12; i++)
+  {
+    const byte light = sin8(sceneTime * (2 + i % 3) + i * 83);
+    glow((i * 29 + 5) % WIDTH, HEIGHT - 1 - (i * 7 + i / 3) % 6, CRGB(120, 140, 200), light > 70 ? light / 3 : 20);
+  }
+}
+
+#define FLAKES 16
+void drawSnowfall()
+{
+  static byte flakeX[FLAKES];
+  static int flakeY[FLAKES];
+  for (byte i = 0; i < FLAKES; i++)
+  {
+    const byte layer = i % 3; // Далекі сніжинки темніші і повільніші
+    flakeY[i] -= 5 + layer * 4;
+    if (flakeY[i] < -32 || sceneTime == 0)
+    {
+      flakeX[i] = random(WIDTH);
+      flakeY[i] = sceneTime == 0 ? random(HEIGHT * 32) : HEIGHT * 32;
+    }
+    // Сніжинка між двома рядами світить в обох, тому падає плавно
+    const int row = (flakeY[i] + 32) / 32 - 1;
+    const byte part = (flakeY[i] + 32) % 32 * 8;
+    const CRGB color = CRGB(30 + layer * 35, 36 + layer * 38, 60 + layer * 45);
+    glow(flakeX[i], row, color, 255 - part);
+    glow(flakeX[i], row + 1, color, part);
+  }
+}
+
+void drawGround()
+{
+  for (int i = 0; i < WIDTH; i++)
+  {
+    dot(i, 0, (i * 7 % 5 < 2) ? CRGB(34, 46, 78) : CRGB(52, 68, 108));
+  }
+}
+
+#define SPARKS 36
+int sparkX[SPARKS];
+int sparkY[SPARKS];
+byte sparkLife[SPARKS];
+byte sparkHue[SPARKS];
+byte nextSpark = 0;
+
+void addSpark(int px, int py, byte life, byte sparkColor)
+{
+  nextSpark = (nextSpark + 1) % SPARKS;
+  sparkX[nextSpark] = px;
+  sparkY[nextSpark] = py;
+  sparkLife[nextSpark] = life;
+  sparkHue[nextSpark] = sparkColor;
+}
+
+// Колір іскри: 0 - біла, інакше - відтінок
+void drawSparks(byte fade)
+{
+  for (byte i = 0; i < SPARKS; i++)
+  {
+    if (sceneTime == 0)
+    {
+      sparkLife[i] = 0;
+    }
+    if (sparkLife[i] == 0)
+    {
+      continue;
+    }
+    const CRGB color = sparkHue[i] ? CRGB(CHSV(sparkHue[i], 230, 255)) : CRGB(200, 210, 255);
+    glow(sparkX[i], sparkY[i], color, scale8(sparkLife[i], random(120, 255)));
+    sparkLife[i] = qsub8(sparkLife[i], fade);
+  }
+}
+
+void startScene()
+{
+  if (loadingFlag)
+  {
+    loadingFlag = false;
+    modeCode = 31;
+    sceneTime = 0;
+  }
+  FastLED.clear();
+}
+
+void endScene(uint16_t length)
+{
+  resetWorld();
+  sceneTime++;
+  if (sceneTime >= length)
+  {
+    sceneTime = 0;
+  }
+}
+
+// ---------- Сани ----------
+
+// Санта з оленями, довжина 37. left - лівий край
+void drawSleigh(int left, boolean mirror, boolean wave)
+{
+  const char *const run[] = {DEER_RUN1, DEER_RUN2, DEER_RUN3, DEER_RUN2};
+  const byte step = sceneTime / 3;
+  const int length = 37;
+  const int bobSleigh = sin8(sceneTime * 5) > 128;
+  const int bobFirst = sin8(sceneTime * 5 + 190) > 128;
+  const int bobSecond = sin8(sceneTime * 5 + 110) > 128;
+  const int sleigh = mirror ? left + length - SLEIGH_W : left;
+  const int second = mirror ? left + length - 14 - RUN_W : left + 14;
+  const int first = mirror ? left : left + length - RUN_W;
+
+  for (int i = 10; i < 34; i++) // Повід
+  {
+    dot(mirror ? left + length - 1 - i : left + i, 4, figureColor('y'));
+  }
+  drawFigure(wave ? SLEIGH_WAVE : SLEIGH, SLEIGH_W, sleigh, bobSleigh, mirror);
+  drawFigure(run[step % 4], RUN_W, second, bobSecond, mirror);
+  drawFigure(run[(step + 2) % 4], RUN_W, first, bobFirst, mirror);
+
+  const int nose = mirror ? first : first + RUN_W - 1; // Червоний ніс Рудольфа
+  dot(nose, bobFirst + 5, CRGB(90 + sin8(sceneTime * 14) * 160 / 255, 0, 0));
+  glow(mirror ? nose - 1 : nose + 1, bobFirst + 5, CRGB(60, 0, 0), sin8(sceneTime * 14));
+}
+
+void sleighScene()
+{
+  startScene();
+  const uint16_t pass = WIDTH + WALL_W + 37 + 14; // Кроків на один проліт
+  const boolean back = sceneTime / 2 >= pass;
+  const int way = sceneTime / 2 % pass;
+  const int left = back ? WIDTH + WALL_W - way : way - 37;
+
+  drawStars();
+  wallW = WALL_W;
+  drawSparks(5);
+  const int tail = back ? left + 37 : left - 1;
+  if (tail >= -1 && tail <= WIDTH + WALL_W)
+  {
+    for (byte i = 0; i < 2; i++)
+    {
+      addSpark(tail, random(0, 6), random(120, 255), random(4) ? random(24, 42) : 0);
+    }
+  }
+  const int middle = left + 18;
+  drawSleigh(left, back, abs(middle - WIDTH / 2) < 10 && sceneTime / 5 % 2);
+  endScene(pass * 4);
+}
+
+// ---------- Сніговик ----------
+
+// Снігова куля, що котиться. Центр у сотих долях діода
+void drawBall(int centerX, int centerY, int radius)
+{
+  const float angle = -centerX / (float)max(radius, 1);
+  const int markX = centerX + cos(angle) * radius * 0.55;
+  const int markY = centerY + sin(angle) * radius * 0.55;
+  for (int px = (centerX - radius) / 100 - 1; px <= (centerX + radius) / 100 + 1; px++)
+  {
+    for (int py = 0; py < HEIGHT; py++)
+    {
+      const long dx = px * 100 + 50 - centerX;
+      const long dy = py * 100 + 50 - centerY;
+      if (dx * dx + dy * dy <= (long)radius * radius)
+      {
+        const boolean mark = abs(px * 100 + 50 - markX) < 60 && abs(py * 100 + 50 - markY) < 60;
+        const boolean shade = (dx - dy) * 10 > radius * 10L && dx * dx + dy * dy > (long)radius * radius * 4 / 10;
+        dot(px, py, figureColor(mark || shade ? 'w' : 'W'));
+      }
+    }
+  }
+}
+
+void snowmanScene()
+{
+  startScene();
+  const int left = 5; // У лівій секції, а права повторює її дзеркально
+  const int center = (left + 5) * 100 + 50;
+  drawGround();
+  wallW = WIDTH; // Що виходить за ліву секцію - не видно
+
+  const int t = sceneTime;
+  if (t < 60) // Котиться нижня куля і росте
+  {
+    const int radius = 120 + t * 4;
+    drawBall(-300 + (center + 300L) * t / 60, min(radius, 360), min(radius, 360));
+  }
+  else if (t < 110) // Друга куля приїжджає справа і застрибує нагору
+  {
+    const int s = t - 60;
+    drawBall(center, 320, 360);
+    const int cx = SECTION * 100 + 300 - (SECTION * 100 + 300L - center) * min(s, 46) / 46;
+    const int cy = s < 34 ? 250 : min(780, 250 + (s - 34) * 60);
+    drawBall(cx, cy, 260);
+  }
+  else if (t < 124)
+  {
+    drawBall(center, 320, 360);
+    drawBall(center, 680, 260);
+    drawFigure(HAT, HAT_W, left + 3, 8 + (123 - t) / 2, false);
+  }
+  else
+  {
+    const int s = t - 124;
+    const char *pose = SNOWMAN_REST;
+    if (s > 20 && s < 80)
+    {
+      pose = s / 5 % 2 ? SNOWMAN_WAVE1 : SNOWMAN_WAVE2;
+    }
+    else if (s % 34 < 3)
+    {
+      pose = SNOWMAN_BLINK;
+    }
+    const int sway = s > 92 ? (s / 8 % 2 ? 1 : -1) : 0; // Танцює
+    drawFigure(pose, SNOWMAN_W, left + sway, 0, s > 92 && s / 16 % 2);
+  }
+  twinSection();
+  wallW = 0;
+  drawSnowfall();
+  endScene(290);
+}
+
+// ---------- Олень ----------
+
+void deerScene()
+{
+  startScene();
+  const int t = sceneTime;
+  drawStars();
+  drawSnowfall();
+  drawGround();
+  drawFigure(SMALL_TREE, SMALL_TREE_W, 1, 0, false);
+  drawFigure(SMALL_TREE, SMALL_TREE_W, 40, 0, false);
+  drawFigure(SMALL_TREE, SMALL_TREE_W, 35, 0, false);
+
+  const int stop = SECTION + WALL_W; // Олень стає у правій секції, оленя - у лівій
+  const int arrive = (stop + DEER_W) * 3;       // Олень вийшов на середину
+  const int join = arrive + 78;                 // Оленя наздогнало
+  const int leave = join + 34;
+  const int fawnStop = SECTION - FAWN_W - 1;
+  wallW = WALL_W;
+  if (t < arrive)
+  {
+    drawFigure(t / 5 % 2 ? DEER_WALK1 : DEER_WALK2, DEER_W, t / 3 - DEER_W, 0, false);
+  }
+  else if (t < leave)
+  {
+    const int s = t - arrive;
+    drawFigure(s > 14 && t < join + 14 ? DEER_BACK : DEER_STAND, DEER_W, stop, 0, false);
+  }
+  else
+  {
+    drawFigure((t - leave) / 4 % 2 ? DEER_WALK1 : DEER_WALK2, DEER_W, stop + (t - leave) / 2, 0, false);
+  }
+
+  if (t > arrive + 24) // Оленя стрибає слідом
+  {
+    const int s = t - arrive - 24;
+    const int way = t < leave + 6 ? min(s / 2 - FAWN_W, fawnStop) : fawnStop + (t - leave - 6) / 2;
+    const boolean moving = t >= leave + 6 || way < fawnStop;
+    const int8_t hop[] = {0, 1, 2, 2, 1, 0};
+    const int jump = moving ? hop[t / 2 % 6] : (t > join + 8 && t < join + 26 ? hop[t / 2 % 6] : 0);
+    drawFigure(jump ? FAWN1 : FAWN2, FAWN_W, way, jump, false);
+  }
+  endScene(leave + 90);
+}
+
+// ---------- Санта і ялинка ----------
+
+void drawGift(byte kind, int left, int bottom)
+{
+  drawFigure(kind == 0 ? GIFT_RED : kind == 1 ? GIFT_BLUE : GIFT_PINK, GIFT_W, left, bottom, false);
+}
+
+void santaScene()
+{
+  startScene();
+  const int t = sceneTime;
+  const int treeLeft = 30;
+  const int stop = 10;
+  const int arrive = (stop + SANTA_W) * 2;
+  const int lit = arrive + 90;
+  drawSnowfall();
+  drawGround();
+  drawFigure(TREE, TREE_W, treeLeft, 0, false);
+
+  const byte bulbs[][2] = {{4, 7}, {3, 6}, {5, 5}, {3, 4}, {5, 4}, {2, 3}, {6, 3}, {4, 2}, {2, 1}, {6, 1}};
+  if (t >= lit)
+  {
+    for (int i = treeLeft; i < treeLeft + TREE_W; i++)
+    {
+      for (byte j = 1; j < HEIGHT; j++)
+      {
+        leds[getPixelNumber(i, j)].nscale8_video(70);
+      }
+    }
+    for (byte i = 0; i < 10; i++)
+    {
+      const byte light = sin8((t - lit) * 9 + i * 77);
+      dot(treeLeft + bulbs[i][0], bulbs[i][1], CHSV(i * 70, 235, light > 90 ? 255 : 60));
+    }
+    const byte star = 150 + scale8(sin8((t - lit) * 12), 105);
+    dot(treeLeft + 4, 9, CRGB(star, star * 2 / 3, 10));
+    glow(treeLeft + 3, 9, CRGB(90, 50, 0), star);
+    glow(treeLeft + 5, 9, CRGB(90, 50, 0), star);
+  }
+
+  const int places[] = {treeLeft - 3, treeLeft + 8, treeLeft + 11};
+  for (byte i = 0; i < 3; i++) // Подарунки вилітають з мішка
+  {
+    const int s = t - arrive - 8 - i * 24;
+    if (s < 0)
+    {
+      continue;
+    }
+    const int fly = min(s, 18);
+    const int from = stop + 2;
+    drawGift(i, from + (places[i] - from) * fly / 18, fly > 8 ? 6 - (fly - 8) * 3 / 5 : 6);
+  }
+
+  if (t < arrive)
+  {
+    drawFigure(t / 4 % 2 ? SANTA_WALK1 : SANTA_WALK2, SANTA_W, t / 2 - SANTA_W, 0, false);
+  }
+  else if (t < lit)
+  {
+    drawFigure(SANTA_WALK1, SANTA_W, stop, 0, false);
+  }
+  else
+  {
+    drawFigure(t / 7 % 2 ? SANTA_CHEER : SANTA_FRONT, SANTA_W, stop, 0, false);
+  }
+  endScene(lit + 110);
+}
+
+// ---------- Сани везуть привітання ----------
+
+void drawFlyingText(const String &text, int left)
+{
+  int i = 0, j = 0;
+  while (text[i] != '\0')
+  {
+    const uint16_t letter = nextLetter(text, i);
+    const int bottom = sin8(sceneTime * 4 - j * 22) / 100; // Букви гойдаються
+    for (byte column = 0; column < LET_WIDTH; column++)
+    {
+      const byte bits = getFont(letter, column);
+      for (byte row = 0; row < 8; row++)
+      {
+        if (bits & (1 << row))
+        {
+          dot(left + j * 6 + column, bottom + 7 - row, CHSV(byte(j * 30), 255, 255));
+        }
+      }
+    }
+    j++;
+  }
+}
+
+void greetingScene()
+{
+  startScene();
+  const String text = "З Новим 2027 роком!";
+  const int length = 37 + 4 + 19 * 6;
+  const int left = WIDTH + WALL_W - sceneTime;
+  drawStars();
+  wallW = WALL_W;
+  for (int i = 0; i < 4; i++)
+  {
+    dot(left + 37 + i, 2, figureColor('y'));
+  }
+  drawFlyingText(text, left + 41);
+  drawSleigh(left, true, false);
+  endScene(length + WIDTH + WALL_W + 10);
+}
+
+// ---------- Хто у вікні? ----------
+
+#define FACE_W 13
+const char FACE_SANTA[] PROGMEM =
+  ".....RRRRR..."
+  "...RRRRRRRR.."
+  "..RRRRRRRRRWW"
+  ".RRRRRRRRR.WW"
+  ".WWWWWWWWWWW."
+  "..SSSSSSSSS.."
+  "..SSKSSSKSS.."
+  "..ppSSRSSpp.."
+  ".WWWWWWWWWWW."
+  ".WWWWKKKWWWW.";
+const char FACE_DEER[] PROGMEM =
+  "T..T.....T..T"
+  "TT.T.....T.TT"
+  ".TTT.....TTT."
+  "...TT...TT..."
+  "bBB.BBBBB.BBb"
+  "..BBBBBBBBB.."
+  "...BKBBBKB..."
+  "...BBBBBBB..."
+  "....LLRLL...."
+  "....LRRRL....";
+const char FACE_SNOWMAN[] PROGMEM =
+  "....HHHHH...."
+  "....HHHHH...."
+  "....RRRRR...."
+  "..HHHHHHHHH.."
+  "...WWWWWWW..."
+  "..WWKWWWKWW.."
+  "..WWWWOOOOO.."
+  "..WKWWWWWKW.."
+  "...WWKKKWW..."
+  "....RRRRR....";
+
+// who: 0 - Санта, 1 - олень, 2 - сніговик. look: куди дивиться, від -1 до 1
+void drawFace(byte who, int left, int bottom, int look, boolean blink)
+{
+  const char *const faces[] = {FACE_SANTA, FACE_DEER, FACE_SNOWMAN};
+  const char skin[] = {'S', 'B', 'W'};
+  const byte eyes = who == 2 ? 4 : 3; // Висота очей
+  drawFigure(faces[who], FACE_W, left, bottom, false);
+  dot(left + 4, bottom + eyes, figureColor(skin[who]));
+  dot(left + 8, bottom + eyes, figureColor(skin[who]));
+  const CRGB eye = blink ? figureColor(who == 2 ? 'w' : 'b') : CRGB(0, 0, 0);
+  dot(left + 4 + look, bottom + eyes, eye);
+  dot(left + 8 + look, bottom + eyes, eye);
+}
+
+// Висота фігурки: вистрибує, чекає і ховається
+int peekHeight(int step, int hold)
+{
+  const int8_t up[] = {-10, -8, -6, -4, -2, 0, 1, 1, 0};
+  if (step < 0)
+  {
+    return -10;
+  }
+  if (step < 9)
+  {
+    return up[step];
+  }
+  return step < 9 + hold ? 0 : max(-10, -(step - 8 - hold) * 2);
+}
+
+void peekScene()
+{
+  startScene();
+  const byte order[] = {0, 1, 2};
+  const int places[] = {4, 28, 4};
+  const int8_t looks[] = {0, 0, -1, -1, 0, 1, 1, 0};
+  drawStars();
+  for (byte i = 0; i < 3; i++)
+  {
+    const int s = sceneTime - i * 66;
+    if (s >= 0 && s < 66)
+    {
+      const int bottom = peekHeight(s, 44);
+      drawFace(order[i], places[i], bottom, s > 9 ? looks[(s - 9) / 6 % 8] : 0, s % 30 < 2);
+    }
+  }
+  for (byte i = 0; i < 3; i++) // Разом
+  {
+    const int s = sceneTime - 206 - i * 5;
+    if (s >= 0)
+    {
+      const int hop = s > 12 && s < 80 && (s + i * 4) / 6 % 2 ? -1 : 0;
+      drawFace(i == 1 ? 2 : i == 2 ? 1 : 0, i == 0 ? 4 : i == 1 ? 22 : 32, peekHeight(s, 84) + hop, 0, s % 34 < 2);
+    }
+  }
+  endScene(330);
+}
+
+// ---------- Потяг ----------
+
+const char WAGON1[] PROGMEM =
+  "..Y......Y."
+  ".CYC.PP.RYR"
+  ".YYY.YY.YYY"
+  ".CYC.PP.RYR"
+  "HHHHHHHHHHH"
+  "HYHHYHHYHHH";
+const char WAGON2[] PROGMEM =
+  "....HHH...."
+  "...HHHHH..."
+  "...WKWKW..."
+  "...WWOOW..."
+  "...RRRRR..."
+  "GGGGGGGGGGG"
+  "GYGGYGGYGGG";
+const char WAGON3[] PROGMEM =
+  ".....Y....."
+  ".....G....."
+  "....GRG...."
+  "...GGGGG..."
+  "..GYGGGCG.."
+  "RRRRRRRRRRR"
+  "RYRRYRRYRRR";
+
+void drawWheel(int left, byte turn)
+{
+  for (byte i = 0; i < 4; i++)
+  {
+    const int8_t spot[][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+    dot(left + spot[i][0], spot[i][1], i == turn % 4 ? CRGB(200, 205, 220) : CRGB(50, 55, 70));
+  }
+}
+
+void trainScene()
+{
+  startScene();
+  const int length = LOCO_W + 3 * (WAGON_W + 1);
+  const int left = sceneTime / 2 - length;
+  const byte turn = sceneTime / 3;
+  const int loco = left + length - LOCO_W;
+  drawStars();
+  drawGround();
+  wallW = WALL_W;
+
+  // Дим: клубки відстають від потяга і піднімаються
+  if (sceneTime % 5 == 0)
+  {
+    addSpark(loco + 10, 8, 255, 0);
+    addSpark(loco + 9, 9, 190, 0);
+  }
+  for (byte i = 0; i < SPARKS; i++)
+  {
+    if (sceneTime == 0) sparkLife[i] = 0;
+    if (sparkLife[i])
+    {
+      glow(sparkX[i], sparkY[i], CRGB(120, 125, 140), sparkLife[i]);
+      glow(sparkX[i] + 1, sparkY[i], CRGB(70, 74, 85), sparkLife[i]);
+      sparkLife[i] = qsub8(sparkLife[i], 7);
+    }
+  }
+
+  drawFigure(LOCO, LOCO_W, loco, 2, false);
+  for (byte i = 0; i < 3; i++)
+  {
+    drawWheel(loco + 1 + i * 4, turn);
+    const int wagon = loco - (i + 1) * (WAGON_W + 1);
+    drawFigure(i == 0 ? WAGON1 : i == 1 ? WAGON2 : WAGON3, WAGON_W, wagon, 2, false);
+    drawWheel(wagon + 2, turn);
+    drawWheel(wagon + 7, turn);
+    dot(wagon + WAGON_W, 2, figureColor('M'));
+  }
+  glow(loco + LOCO_W, 4, CRGB(120, 75, 0), 255); // Ліхтар
+  glow(loco + LOCO_W + 1, 4, CRGB(50, 30, 0), 255);
+  glow(loco + LOCO_W + 1, 3, CRGB(50, 30, 0), 255);
+  endScene((length + WIDTH + WALL_W + 4) * 2);
+}
+
+// ---------- Сніжки ----------
+
+// Кидок: від плеча до обличчя по дузі, 14 кроків
+void drawThrow(int step, int from, int to, int radius)
+{
+  if (step < 0 || step > 14)
+  {
+    return;
+  }
+  const int px = from + (to - from) * step / 14;
+  const int py = 6 + (step * (14 - step)) / 16;
+  if (radius)
+  {
+    for (int i = -1; i <= 1; i++)
+      for (int j = -1; j <= 1; j++)
+        dot(px + i, py - 1 + j, figureColor(i == 1 && j == -1 ? 'w' : 'W'));
+  }
+  else
+  {
+    dot(px, py, figureColor('W'));
+    glow(px + (from < to ? -1 : 1), py, CRGB(60, 70, 100), 255);
+  }
+}
+
+void drawSplash(int step, int px, int py)
+{
+  if (step < 0 || step > 8)
+  {
+    return;
+  }
+  const int8_t way[][2] = {{-2, 1}, {-1, 2}, {1, 2}, {2, 1}, {-2, -1}, {2, -1}, {0, 2}, {0, -2}};
+  for (byte i = 0; i < 8; i++)
+  {
+    glow(px + way[i][0] * (step + 2) / 4, py + way[i][1] * (step + 2) / 4 - step * step / 24, CRGB(190, 200, 220), 255 - step * 28);
+  }
+}
+
+void snowballScene()
+{
+  startScene();
+  const int t = sceneTime;
+  const int snowman = 3;
+  const int santa = 31;
+  drawSnowfall();
+  drawGround();
+
+  // Сніговик кидає на 20, Санта відповідає на 64, снігова брила летить на 112
+  const boolean hitSanta = t >= 34 && t < 42;
+  const boolean hitSnowman = t >= 78 && t < 86;
+  const boolean buried = t >= 130 && t < 176;
+  const char *left = SNOWMAN_REST;
+  if ((t > 10 && t < 20) || (t > 94 && t < 116))
+  {
+    left = t / 3 % 2 ? SNOWMAN_WAVE1 : SNOWMAN_WAVE2;
+  }
+  else if (hitSnowman)
+  {
+    left = SNOWMAN_BLINK;
+  }
+  else if (t > 136)
+  {
+    left = t / 5 % 2 ? SNOWMAN_WAVE1 : SNOWMAN_WAVE2;
+  }
+  drawFigure(left, SNOWMAN_W, snowman - (hitSnowman ? 1 : 0), 0, false);
+
+  const boolean throwing = t > 52 && t < 64;
+  if (buried) // Санта під снігом: видно тільки очі
+  {
+    for (int px = 0; px < 11; px++)
+    {
+      const int top = 9 - abs(px - 5) * abs(px - 5) / 4;
+      for (int py = 0; py < top; py++)
+      {
+        dot(santa + px, py, figureColor(px > 7 ? 'w' : 'W'));
+      }
+    }
+    if (t % 20 > 2)
+    {
+      dot(santa + 3, 6, CRGB(0, 0, 0));
+      dot(santa + 6, 6, CRGB(0, 0, 0));
+    }
+    drawFigure("RRR" "RRR", 3, santa + 4, 8, false);
+  }
+  else
+  {
+    const boolean cheer = t >= 176;
+    drawFigure(cheer ? (t / 6 % 2 ? SANTA_CHEER : SANTA_FRONT) : throwing ? SANTA_THROW : SANTA_READY, SANTA_W, santa + (hitSanta ? 1 : 0), 0, !cheer);
+  }
+  drawThrow(t - 20, snowman + 10, santa + 2, 0);
+  drawSplash(t - 34, santa + 2, 6);
+  drawThrow(t - 64, santa, snowman + 8, 0);
+  drawSplash(t - 78, snowman + 8, 6);
+  drawThrow(t - 116, snowman + 10, santa + 4, 1);
+  drawSplash(t - 130, santa + 4, 7);
+  endScene(220);
+}
+
+// ---------- Колядники ----------
+
+#define KID_W 5
+const char KID1[] PROGMEM = ".WWW." ".SSS." ".SSS." ".YYY." "CCCCC" "CCCCC" ".CCC." ".b.b.";
+const char KID2[] PROGMEM = ".YYY." ".SSS." ".SSS." ".WWW." "RRRRR" "RRRRR" ".RRR." ".b.b.";
+const char KID3[] PROGMEM = ".CCC." ".SSS." ".SSS." ".YYY." "PPPPP" "PPPPP" ".PPP." ".b.b.";
+#define NOTE_W 3
+const char NOTE1[] PROGMEM = ".YY" ".Y." "YY.";
+const char NOTE2[] PROGMEM = ".CC" ".C." "CC.";
+#define STAR_W 5
+const char STAR1[] PROGMEM = "..Y.." ".YYY." "YYRYY" ".YYY." "..Y..";
+const char STAR2[] PROGMEM = "Y.Y.Y" ".YYY." "YYRYY" ".YYY." "Y.Y.Y";
+
+void carolScene()
+{
+  startScene();
+  const int t = sceneTime;
+  const int stop = 3;
+  const int arrive = (WIDTH + WALL_W - stop) * 2;
+  const int leave = arrive + 130;
+  const boolean singing = t >= arrive && t < leave;
+  const int left = t < arrive ? WIDTH + WALL_W - t / 2 : singing ? stop : stop - (t - leave) / 2;
+  drawStars();
+  drawGround();
+  wallW = WALL_W;
+  if (singing) // Ноти злітають праворуч
+  {
+    for (byte i = 0; i < 3; i++)
+    {
+      const int s = t - arrive - 8 - i * 14;
+      if (s >= 0 && s < 110)
+      {
+        const int part = s % 42;
+        drawFigure(i % 2 ? NOTE2 : NOTE1, NOTE_W, left + 30 + part / 5 + i, 3 + part / 6 + (part / 4 % 2), false);
+      }
+    }
+  }
+  const char *const kids[] = {KID2, KID1, KID3};
+  for (byte i = 0; i < 3; i++)
+  {
+    const int bottom = singing ? (t / 9 + i) % 2 : (t / 4 + i) % 2;
+    const int kid = left + 6 + i * 7 + (i == 2 ? 3 : 0); // Третій стоїть за стіною, у правій секції
+    drawFigure(kids[i], KID_W, kid, bottom, false);
+    if (singing && (t / 5 + i) % 3)
+    {
+      dot(kid + 2, bottom + 5, CRGB(110, 0, 0));
+    }
+  }
+  for (byte i = 0; i < 6; i++)
+  {
+    dot(left + 3, i, figureColor('b'));
+  }
+  drawFigure(t / 6 % 2 ? STAR1 : STAR2, STAR_W, left + 1, 5, false);
+  const byte light = sin8(t * 10);
+  for (int8_t i = -1; i <= 1; i += 2)
+  {
+    glow(left + 3 + i * 3, 7, CRGB(110, 60, 0), light);
+  }
+  endScene(leave + 80);
+}
+// ---------- Гість у наявному ефекті ----------
+
+CRGB backdrop[NUM_LEDS]; // Ефект без фігурки: сніг, вогонь і подібні читають свою ж попередню картинку
+
+// Темний контур, щоб фігурка не зливалася з ефектом
+void drawOutline(const char *pixels, byte width, int left, int bottom, boolean mirror)
+{
+  const int height = strlen(pixels) / width;
+  for (int row = 0; row < height; row++)
+  {
+    for (int i = 0; i < width; i++)
+    {
+      if (pixels[row * width + i] != '.')
+      {
+        const int px = left + (mirror ? width - 1 - i : i);
+        const int py = bottom + height - 1 - row;
+        for (int8_t dx = -1; dx <= 1; dx++)
+          for (int8_t dy = -1; dy <= 1; dy++)
+            dot(px + dx, py + dy, CRGB(0, 0, 0));
+      }
+    }
+  }
+}
+
+void drawVisitor(int left, byte dim)
+{
+  for (int i = 0; i < NUM_LEDS; i++)
+  {
+    leds[i].nscale8_video(dim);
+  }
+  wallW = WALL_W;
+  drawOutline(SLEIGH, SLEIGH_W, left, 0, false);
+  drawOutline(DEER_RUN1, RUN_W, left + 14, 0, false);
+  drawOutline(DEER_RUN1, RUN_W, left + 26, 0, false);
+  drawSleigh(left, false, false);
+}
+
+// Ефект темнішає, поки сани летять, і повертається
+byte visitorDim(byte darkest)
+{
+  const int t = sceneTime;
+  if (t < 20) return 255;
+  if (t < 40) return 255 - (255 - darkest) * (t - 20) / 20;
+  if (t < 40 + 170) return darkest;
+  return min(255, darkest + (255 - darkest) * (t - 210) / 20);
+}
+
+#define VISITOR_LENGTH 250
+void beginVisitor(boolean first)
+{
+  if (first)
+  {
+    loadingFlag = false;
+    sceneTime = 0;
+  }
+  memcpy(backdrop, leds, sizeof(leds));
+  drawVisitor(sceneTime / 2 - 55, visitorDim(70));
+  endScene(VISITOR_LENGTH);
+}
+void restoreBackdrop()
+{
+  if (!loadingFlag)
+  {
+    memcpy(leds, backdrop, sizeof(leds));
+  }
+}
+
+void visitSunsetScene() { restoreBackdrop(); const boolean first = loadingFlag; sunsetNoise(); beginVisitor(first); }
+void visitFireScene() { restoreBackdrop(); const boolean first = loadingFlag; fireRoutine(); beginVisitor(first); }
