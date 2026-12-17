@@ -1,6 +1,6 @@
 # LED matrix simulator
 
-Runs the real sketch from `../ChristmasLedMatrix` in the browser, without an ESP32 or LEDs.
+Runs the real sketch from `../src/ChristmasLedMatrix` in the browser, without an ESP32 or LEDs.
 The `.ino` files and FastLED are compiled to WebAssembly, so no effect has to be written twice.
 
 ## Start

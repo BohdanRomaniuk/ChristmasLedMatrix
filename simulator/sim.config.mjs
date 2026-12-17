@@ -1,6 +1,6 @@
 // What the simulator needs to know about the sketch that it cannot work out by itself.
 export default {
-  sketchDir: '../ChristmasLedMatrix',
+  sketchDir: '../src/ChristmasLedMatrix',
 
   // Function whose `switch` maps mode numbers to effects, and the #define with their count.
   dispatcher: 'customModes',
