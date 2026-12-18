@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LED window figures</title>
+<meta name="claude:search" content="A gallery of 45 animated Christmas pixel-art scenes for a 45 by 10 LED window matrix: Santa's sleigh, a dragon in a Santa hat, a snowman, presents, a fireplace, bells and more. Each plays as glowing dots inside a white window on a red house front in the snow. You press Pick under the ones you like, compare only those and copy the list. Also: LED curtain animations, garland sprites.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--snow:#fbf6f2;--ink:#2b0a12;--soft:#f7dcd8;--ice:#a8dcff;--red:#b3142a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding:24px 0 130px}
+body{margin:0;background:#5c111b;color:var(--snow);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Rubik,system-ui,sans-serif;font-weight:600;font-variant-ligatures:none;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px)}
+h3{font-size:24px}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+.in{width:min(1240px,100% - 40px);margin-inline:auto}
+.sky{background:linear-gradient(#140a22,#33193f);padding-top:clamp(26px,3.6vw,44px)}
+.sky p{margin-top:14px;color:#e9dcef}
+.roof{display:block;width:100%;height:clamp(44px,7vw,92px);margin-top:clamp(10px,1.6vw,20px);background:linear-gradient(transparent 64%,#470b14 64%)}
+.wall{background:repeating-linear-gradient(#5c111b 0 31px,#470b14 31px 33px);padding:6px 0 clamp(48px,7vw,88px)}
+.wall h2{margin:clamp(52px,7vw,84px) 0 28px}
+.wall h2+p{margin:-14px 0 28px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 40px}
+.wide{grid-column:1/-1}
+figure{margin:0}
+:root{--frame:clamp(5px,.8vw,11px)}
+.panes{display:flex;gap:max(12px,calc(var(--wall,8%) - 2*var(--frame)))}
+.panes>div{flex:23 1 calc(2*var(--frame))}.panes>div+div{flex-grow:26}
+.pane{border:var(--frame) solid var(--snow);background:#0b0810;box-shadow:0 0 0 2px #2b0a1266,0 8px 18px #20040a99}
+canvas{display:block;width:100%;height:auto}
+.sill{display:block;width:calc(100% + 10px);margin:-9px -5px 0;height:20px;position:relative}
+figcaption{margin-top:14px}
+.wall figcaption{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.wall figcaption b{display:grid;place-items:center;min-width:36px;height:32px;font:500 18px Rubik,system-ui,sans-serif;color:var(--ink);background:var(--snow);border-radius:4px}
+.wall figcaption p{grid-column:1/-1;color:var(--soft)}
+.ledge{display:block;width:100%;height:clamp(40px,5vw,68px);margin-top:clamp(52px,7vw,84px)}
+.part h2{font-size:clamp(34px,5.2vw,52px);margin-top:clamp(34px,4vw,52px)}
+.part p{margin:0}
+.part+section h2{margin-top:clamp(36px,4.6vw,56px)}
+.part+section>.grid{margin-top:34px}
+nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+nav .go{margin:0}
+.fit{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-top:34px;padding:20px 24px;background:#33070f;border-radius:6px}
+.fit>p{flex:1 1 300px}
+label{display:grid;gap:6px;font-size:15px;color:var(--soft)}
+input{font:500 18px Rubik,system-ui,sans-serif;width:130px;height:46px;padding:0 12px;color:var(--snow);background:#1c0308;border:2px solid #9d5a62;border-radius:5px}
+button,.go{font:500 16px Rubik,system-ui,sans-serif;height:46px;padding:0 18px;color:var(--ink);background:var(--ice);border:2px solid var(--ice);border-radius:5px;cursor:pointer}
+.go{display:inline-grid;place-items:center;margin-top:20px;text-decoration:none}
+figure:not(.on) .pick,#only{color:var(--snow);background:none;border-color:#c98d92}
+.pick{min-width:92px}
+.on .pane{box-shadow:0 0 0 5px var(--ice),0 8px 18px #20040a99}
+#only{min-width:168px}
+.only #only{color:var(--ink);background:var(--snow);border-color:var(--snow)}
+#copy{min-width:128px}
+.picks{position:sticky;bottom:0;z-index:2;margin-top:clamp(48px,6vw,76px);padding:14px 0;background:#1c0308;box-shadow:0 -6px 18px #20040a99}
+.picks .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.picks p{flex:1 1 300px;max-width:none;font-weight:500;font-size:18px}
+.picks small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.only figure:not(.on),.only section:not(:has(.on)),.only .ledge{display:none}
+:is(input,button,a):focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+.ground{background:var(--snow);color:var(--ink);padding:clamp(40px,6vw,76px) 0 clamp(56px,8vw,96px)}
+.ground :is(input,button,a):focus-visible{outline-color:var(--red)}
+.ground section+section{margin-top:clamp(48px,6vw,76px)}
+.ground p{margin-top:14px}
+.two{display:grid;grid-template-columns:minmax(0,20fr) minmax(0,45fr);gap:5.5%;align-items:end}
+.two div figure{margin-top:26px}
+.duo{display:flex;gap:4%}.duo canvas{flex:23 1 0;width:0}.duo canvas+canvas{flex-grow:26}
+.two canvas,.letters canvas{background:#0b0810;border-radius:4px}
+.two figcaption,.letters figcaption{font-size:15px;margin-top:10px}
+.bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 48px;margin-top:40px}
+.bars h3{margin-bottom:10px}
+.bar{display:grid;gap:4px 14px;align-items:center;font-size:16px;margin-top:8px}
+.bar span{display:block;height:30px;border-radius:3px;background:#d9c4c0;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:#8d5560}
+.bar.new i{background:var(--red)}
+.bar b{font-weight:500}
+.note{font-size:15px;color:#6b4148}
+.letters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,290px);gap:28px 44px;align-items:center}
+pre{margin:0;padding:18px 22px;background:#2b0a12;color:#ffe9e4;border-radius:4px;font:16px/1.28 ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-x:auto}
+ol{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+ol h3{color:var(--red)}
+.ground .more{margin-top:36px}
+ol p{margin-top:8px}
+a{color:inherit}
+@media(max-width:860px){.grid,.bars,ol{grid-template-columns:minmax(0,1fr)}.letters{grid-template-columns:auto minmax(0,290px);justify-content:start}.letters div{grid-column:1/-1}}
+@media(max-width:700px){.two{display:flex;flex-direction:column-reverse;align-items:stretch;gap:26px}.two>figure{width:46%}}
+@media(max-width:560px){.picks{padding:10px 0}.picks .in{gap:8px}.picks p{flex-basis:100%;font-size:16px;line-height:1.4}.picks small{font-size:14px}.picks button{flex:1;height:44px;padding:0 8px}body{font-size:16px}.in{width:calc(100% - 32px)}.letters{gap:24px 18px}.letters pre{padding:12px 10px;font-size:12px}.fit{padding:18px 16px}.sill{width:calc(100% + 12px);margin-inline:-6px}}
+</style>
+</head>
+<body>
+<header class="sky">
+  <div class="in">
+    <h1>Forty-four Christmas scenes for your window</h1>
+    <p>Everything here is about Christmas now. The sheep, the duck, the UFO, Pac-Man and eight more that had nothing to do with it are gone. The dragon stays and has new work to do. Press Pick under the scenes you want. Nothing has been added to your sketch yet.</p>
+    <p>Now with your real window: 7 + 7 + 7 columns of LEDs, a wall, then 8 + 8 + 8.</p>
+    <nav><a class="go" href="#new">27 new scenes</a><a class="go" href="#last">8 from last time</a><a class="go" href="#ten">Your first 10</a></nav>
+  </div>
+  <svg class="roof" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 60V44C70 16 150 30 240 24S420 2 540 12s170 22 290 12 190-20 270-6 70 18 100 14V58Z" fill="#c9d3ea"/>
+    <path d="M0 90V54C80 28 160 40 250 34S430 14 545 22s175 24 290 14 190-18 265-6 70 18 100 16V66C1140 78 1100 58 1040 64S940 86 860 74 740 60 660 70 520 88 430 74 300 60 220 70 90 86 0 68Z" fill="#fbf6f2"/>
+  </svg>
+</header>
+
+<main class="wall" id="wall">
+  <div class="in">
+    <section id="hero"></section>
+    <div class="fit">
+      <label for="gapX">Between columns, cm<input id="gapX" type="number" inputmode="decimal" min="0.5" max="50" step="0.1" value="5"></label>
+      <label for="gapY">Between LEDs in a column, cm<input id="gapY" type="number" inputmode="decimal" min="0.5" max="50" step="0.1" value="5"></label>
+      <label for="gapW">Across the wall, cm<input id="gapW" type="number" inputmode="decimal" min="0.5" max="300" step="1" value="35"></label>
+      <p>Type your own distances. 5 and 35 cm are only examples. The wall is measured from the last LED of one section to the first LED of the other. <span id="size" aria-live="polite"></span></p>
+      <button id="play" type="button">Pause</button>
+    </div>
+    <section class="part" id="new"><h2>New scenes</h2><p>You will see a tree, a present, Santa or another sign of Christmas at almost any moment, even in a quick glance from the street.</p></section>
+    <section><h2>Santa, his helpers and the dragon</h2><div class="grid" id="n0"></div></section>
+    <section><h2>Christmas at home</h2><div class="grid" id="n1"></div></section>
+    <section><h2>Friends and parties</h2><div class="grid" id="n2"></div></section>
+    <section><h2>Christmas Eve</h2><div class="grid" id="n3"></div></section>
+    <section><h2>Decorations</h2><div class="grid" id="n4"></div></section>
+  </div>
+  <svg class="ledge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 36H1200V60H0Z" fill="#ead9d3"/><path d="M0 60H1200V70H0Z" fill="#b8938f"/>
+    <path d="M0 48V24C70 6 150 16 240 12S420 2 540 8s170 14 290 8 190-12 270-4 70 12 100 10V46C1130 56 1090 40 1030 44S930 60 850 52 730 42 650 50 510 62 420 52 290 42 210 50 80 60 0 48Z" fill="#c9d3ea"/>
+    <path d="M0 42V24C70 6 150 16 240 12S420 2 540 8s170 14 290 8 190-12 270-4 70 12 100 10V40C1130 50 1090 34 1030 38S930 54 850 46 730 36 650 44 510 56 420 46 290 36 210 44 80 54 0 42Z" fill="#fbf6f2"/>
+  </svg>
+  <div class="in">
+    <section class="part" id="last"><h2>From last time, all Christmas now</h2><p>The numbers are the same. Five were reworked with trees, stars, presents and Santa hats, and the slot machine became four presents. The bells are as they were, and the dragon is too, except that it now passes behind the wall.</p></section>
+    <section><div class="grid" id="again"></div></section>
+  </div>
+  <svg class="ledge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 36H1200V60H0Z" fill="#ead9d3"/><path d="M0 60H1200V70H0Z" fill="#b8938f"/>
+    <path d="M0 48V24C70 6 150 16 240 12S420 2 540 8s170 14 290 8 190-12 270-4 70 12 100 10V46C1130 56 1090 40 1030 44S930 60 850 52 730 42 650 50 510 62 420 52 290 42 210 50 80 60 0 48Z" fill="#c9d3ea"/>
+    <path d="M0 42V24C70 6 150 16 240 12S420 2 540 8s170 14 290 8 190-12 270-4 70 12 100 10V40C1130 50 1090 34 1030 38S930 54 850 46 730 36 650 44 510 56 420 46 290 36 210 44 80 54 0 42Z" fill="#fbf6f2"/>
+  </svg>
+  <div class="in">
+    <section class="part" id="ten"><h2>Your first ten</h2><p>The same ten stories. Figures that stood in the middle have moved off the wall.</p></section>
+    <section><div class="grid" id="first"></div></section>
+  </div>
+  <div class="picks" id="bar" hidden>
+    <div class="in">
+      <p><span aria-live="polite">Picked: <span id="list"></span></span><small id="note"></small></p>
+      <button id="only" type="button">Show only these</button>
+      <button id="copy" type="button">Copy list</button>
+    </div>
+  </div>
+</main>
+
+<div class="ground">
+  <div class="in">
+    <section>
+      <div class="two">
+        <figure><canvas id="curtain" role="img" aria-label="A 20 by 20 grid of LEDs filled by one large Santa"></canvas><figcaption>Typical curtain, 20 × 20</figcaption></figure>
+        <div>
+          <h2>Why your matrix suits moving scenes</h2>
+          <p>The curtains on Instagram are usually <a href="https://help.twinkly.com/hc/en-gb/articles/18277835673373-what-s-twinkly-curtains">20 × 20</a> or <a href="https://the-gadgeteer.com/?p=447745">20 × 26</a> LEDs. You have about as many, 450, at half the height and twice the width. They suit one big picture. Yours suits several figures in a row and anything that travels. A whole figure cannot be taller than 10 LEDs, so it gets eyes and a nose but no finer detail.</p>
+          <figure><div class="duo" role="img" aria-label="A 45 by 10 grid of LEDs in two sections, with Santa and a tree in one and a snowman and a deer in the other"><canvas id="yours"></canvas><canvas id="yours2"></canvas></div><figcaption>Yours, 45 × 10 in two sections</figcaption></figure>
+        </div>
+      </div>
+      <div class="bars">
+        <div>
+          <h3>Average current</h3>
+          <div class="bar"><b>Your 30 effects</b><span><i style="width:100%"></i></span></div><p class="note">4.8 A, the brightest moment 14.7 A</p>
+          <div class="bar new"><b>These 45 scenes</b><span><i style="width:56%"></i></span></div><p class="note">2.7 A, the brightest moment 6.8 A. No scene averages more than your effects do. FastLED's estimate, one simulated minute each.</p>
+        </div>
+        <div>
+          <h3>Program memory</h3>
+          <div class="bar"><b>Sketch today</b><span><i style="width:28%"></i></span></div><p class="note">28% of the ESP32's space</p>
+          <div class="bar new"><b>With all 45 scenes</b><span><i style="width:38%"></i></span></div><p class="note">38%, so memory does not limit your choice. Compiled for your DOIT DEVKIT V1; not yet run on the board.</p>
+        </div>
+        <div>
+          <h3>One round of autoplay</h3>
+          <div class="bar"><b>Your 30 effects</b><span><i style="width:31%"></i></span></div><p class="note">About 5 minutes, 10 seconds each</p>
+          <div class="bar new"><b>With all 45 scenes</b><span><i style="width:100%"></i></span></div><p class="note">About 16 minutes. A scene takes 16 seconds on average.</p>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="letters">
+        <div>
+          <h2>Figures are drawn with letters</h2>
+          <p>One letter is one LED and stands for a colour. A dot is see-through. So you can redraw any figure in the sketch itself, with no other program.</p>
+        </div>
+        <pre id="code"></pre>
+        <figure><canvas id="drawn" role="img" aria-label="The same snowman as lit LEDs"></canvas></figure>
+      </div>
+    </section>
+    <section>
+      <h2>What the sketch still needs</h2>
+      <ol>
+        <li><h3>Time to finish</h3><p>Autoplay moves on after 10 seconds and the scenes last 10 to 19. Each has to finish first, the way your text already does.</p></li>
+        <li><h3>Its own speed</h3><p>Scenes move 20 times a second. Most of your effects run at 12.5, so scenes get a separate interval, like the text.</p></li>
+        <li><h3>A colour check</h3><p>Brown and dark colours look different on real LEDs than on a screen. Expect to adjust a few, such as the deer and the village walls, once at the window.</p></li>
+      </ol>
+      <p class="more">Choosing pictures from a phone, as those curtains allow, would need WiFi code on top of this. The ready-made way is the free WLED firmware, which <a href="https://kno.wled.ge/features/pixelforge/">plays GIFs on a matrix</a>, but it would replace your sketch and its effects.</p>
+    </section>
+    <section>
+      <h2>Where the ideas came from</h2>
+      <p>The spider comes from <a href="https://en.wikipedia.org/wiki/Legend_of_the_Christmas_Spider">a legend told mostly in western Ukraine</a>: the cobwebs on a poor family’s tree turned to gold and silver in the morning sun. Singing trees are <a href="https://auschristmaslighting.com/wiki/Singing-Face">a favourite of Christmas light shows</a>. Nutcrackers are <a href="https://en.wikipedia.org/wiki/Nutcracker_doll">wooden soldiers from the Ore Mountains in Germany</a>. The bells ring <a href="https://en.wikipedia.org/wiki/Shchedryk_(song)">Shchedryk</a> and the stitches follow <a href="https://en.wikipedia.org/wiki/Ukrainian_embroidery">Ukrainian embroidery</a>. The rest were made up for your window.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+const FPS = 20, $ = (id) => document.getElementById(id);
+// files: [picture strip, number of pictures]; from: the picture a window opens on
+const scenes = [
+  { n: 31, at: 'hero', files: [['dragonsleigh', 300]], from: 62, name: 'The dragon pulls the sleigh', text: 'The reindeer have a day off. The dragon tows Santa across the sky, then comes back breathing fire while Santa holds on.' },
+  { n: 32, at: 'n0', files: [['dragontree', 340]], from: 154, name: 'The dragon lights the tree', text: 'It finds a dark fir tree and breathes on it very carefully, and the candles catch one by one up to the star. Then it winds around the tree like a garland, winks and flies off.' },
+  { n: 33, at: 'n0', files: [['santaface', 332]], from: 145, name: 'Two Santas sneeze', text: 'Two Santas, one in each section, watch a snowflake until it lands on the nose. They go cross-eyed, sneeze up a cloud of snow and laugh.' },
+  { n: 34, at: 'n0', files: [['giftpile', 320]], from: 220, name: 'Too many presents', text: 'Presents drop in and stack up until both sections are full. Something stirs underneath. It is Santa, and one more present lands on his head.' },
+  { n: 35, at: 'n0', files: [['workshop', 334]], from: 62, name: 'The elves’ present machine', text: 'Toys go behind the wall and come out of the machine in the other section as presents. Then the elf slips and goes the same way, and the toys pop up to look for him.' },
+  { n: 36, at: 'n0', files: [['truck', 332]], from: 170, name: 'The Christmas truck', text: 'A long red truck covered in running lights rolls in through the snow. The picture on its side changes from a tree to Santa to a deer.' },
+  { n: 37, at: 'n0', files: [['deadbulb', 332]], from: 281, name: 'One dead bulb', text: 'One bulb pops and the whole garland goes dark. An elf climbs on a present, screws in a new one and jumps for joy as every bulb lights up.' },
+  { n: 38, at: 'n1', files: [['cattree', 330]], from: 300, name: 'The cat and the tree', text: 'A ginger cat bats at a bauble in the next section, then leaps over into the tree, which sways and crashes down. The cat pops up wearing the star.' },
+  { n: 39, at: 'n1', files: [['fireplace', 322]], from: 100, name: 'Boots in the fireplace', text: 'Two big boots come down the chimney in one section, get their heels toasted and shoot back up in a puff of smoke. The bang sets three bells ringing in the other section.' },
+  { n: 40, at: 'n1', files: [['cookies', 340]], from: 63, name: 'Cookies for Santa', text: 'A big arm in a red sleeve takes the cookies one by one and drinks the milk. Then it leaves a present on the empty plate and gives a thumbs-up.' },
+  { n: 41, at: 'n1', files: [['cartree', 340]], from: 290, name: 'Bringing the tree home', text: 'A little red car with a fir tree on its roof drives past a snowman and a deer. At home the tree hops down, shakes off the snow and lights up.' },
+  { n: 42, at: 'n1', files: [['gingerbread', 292]], from: 164, name: 'The gingerbread men run away', text: 'Icing bags give two gingerbread men buttons, eyes and smiles, and they dance. Then a giant glass of milk slides in, and they run for their lives.' },
+  { n: 43, at: 'n1', files: [['advent', 334]], from: 229, name: 'The Advent calendar', text: 'Doors 21 to 24 open one by one, two in each section: a bell, a candle, a gingerbread man and Santa, who leans out and throws stars across the window.' },
+  { n: 44, at: 'n1', wide: 1, files: [['sweater', 340]], from: 63, name: 'The Christmas sweater', text: 'Santa knits a sweater as wide as both sections, and its reindeer start to trot. Then Rudolph pulls the thread until it all unravels and he is wearing it himself.' },
+  { n: 57, at: 'n1', files: [['grinch', 370]], from: 105, name: 'The Grinch', text: 'A Santa hat rises in one section, but the face under it is green. The Grinch grins from ear to ear, and his long arm reaches round the wall for the presents under the tree. Then the tree sings, his heart grows three times and the presents come back.' },
+  { n: 45, at: 'n2', files: [['nosethief', 326]], from: 76, name: 'The snowman’s nose', text: 'A hare steals the carrot and eats it. The snowman cries, the hare is sorry and brings a red bauble from the tree. Now the nose glows.' },
+  { n: 46, at: 'n2', files: [['penguins', 300]], from: 213, name: 'Penguins bring the tree', text: 'Three penguins in Santa hats carry a fir tree, and the smallest one dangles from its tip. The first slips, the tree swings upright and the smallest lands on top as the star.' },
+  { n: 47, at: 'n2', files: [['disco', 325]], from: 182, name: 'Christmas disco', text: 'Santa and a snowman dance in one section, a deer and an elf in the other. Each gets a solo, and then they all dance in step.' },
+  { n: 48, at: 'n2', files: [['nutcracker', 346]], from: 139, name: 'Nutcrackers on parade', text: 'Three tall nutcrackers and a tiny one march up to the Christmas tree and crack golden nuts with their huge jaws. The little one’s nut bounces off his hat, so he leaps for the next one and the others applaud.' },
+  { n: 49, at: 'n3', files: [['kings', 340]], from: 131, name: 'Three kings follow the star', text: 'Three kings on camels cross the desert behind a star with a golden tail. It stops above a stable, and they kneel with their gifts beside the child.' },
+  { n: 50, at: 'n3', files: [['candles', 320]], from: 186, name: 'An angel lights the candles', text: 'A small angel flies in and lights four Advent candles with the star on her wand. The whole window turns gold.' },
+  { n: 51, at: 'n3', files: [['spider', 335]], from: 272, name: 'The Christmas spider', text: 'At night a spider runs across to a bare tree in the other section and covers it with grey webs. The first morning light turns them into gold and silver tinsel. It is an old story told in western Ukraine.' },
+  { n: 52, at: 'n3', files: [['choir', 340]], from: 315, name: 'Five trees sing Jingle Bells', text: 'Each tree opens its mouth on its own note, in the rhythm of the chorus, and they finish together. It is silent, like the bells.' },
+  { n: 53, at: 'n3', wide: 1, files: [['rizdvo', 320]], from: 250, name: 'Merry Christmas in candy letters', text: 'Your greeting <span lang="uk">«З Різдвом!»</span> drops in as striped candy letters. A Santa hat hops along them until one fits, and then they light up like a garland.' },
+  { n: 54, at: 'n4', files: [['baubles', 336]], from: 231, name: 'Baubles that knock', text: 'Five glass baubles swing and knock each other, two in one section and three in the other: the knock goes right through the wall. The last one shakes the snow off the branch.' },
+  { n: 55, at: 'n4', files: [['snowglobes', 248]], from: 201, name: 'Two snow globes', text: 'Each gets a shake, and a snowman and a tree wake up. Then both are shaken at once. When the snow settles, the tree is wearing the snowman’s hat and he has its star.' },
+  { n: 56, at: 'n4', wide: 1, files: [['candycanes', 300]], from: 168, name: 'Candy canes in love', text: 'In each section two big candy canes bow, lean together and become a heart that beats and fills with warm light.' },
+  { n: 11, at: 'again', files: [['fireworks', 336]], from: 273, name: 'Christmas fireworks', text: 'Rockets burst into a star, a snowflake, a tree, a bell and a present, always in the middle of a section. The finale fills both.' },
+  { n: 12, at: 'again', files: [['yeargifts', 330]], from: 240, name: 'Four presents, one year', text: 'The lids fly off one after another and out jump 2, 0, 2 and 7. Each gets a Santa hat and they dance.' },
+  { n: 13, at: 'again', files: [['frost', 296]], from: 203, name: 'Drawing on a frosted window', text: 'Frost grows in from the edges. A finger draws a tree and a present in one section and 2027 in the other, and then lights come on in the tree.' },
+  { n: 14, at: 'again', files: [['village', 320]], from: 215, name: 'Christmas Eve in the village', text: 'Windows light up one by one, then the garlands under the roofs and the big tree. A hare stops to look at it.' },
+  { n: 15, at: 'again', files: [['finch', 300]], from: 168, name: 'Bullfinches try on hats', text: 'Two bullfinches land on a fir branch, one in each section, and a Santa hat drops on each. The second hat is too big and slides over the eyes.' },
+  { n: 16, at: 'again', files: [['embroidery', 320]], from: 230, name: 'Christmas embroidery', text: 'A needle stitches stars and fir trees in red and black. Then the thread turns gold and green and lights twinkle in the trees.' },
+  { n: 17, at: 'again', files: [['bells', 290]], from: 150, name: 'Bells ring Shchedryk', text: 'Three bells ring the tune of <span lang="uk">«Щедрик»</span>, Carol of the Bells, in its own rhythm, and the biggest one joins in. It is silent, but you will hear it.' },
+  { n: 21, at: 'again', files: [['dragon', 320]], from: 60, name: 'Dragon', text: 'It snakes through the clouds and breathes fire across the window. The dragon itself is the one you liked. Now it passes behind the wall and comes out on the other side.' },
+  { n: 1, at: 'first', wide: 1, files: [['sleigh', 400]], from: 75, name: 'Santa’s sleigh', text: 'Two reindeer gallop past, Rudolph’s nose glows, Santa waves and sparks trail behind. Then they fly back the other way.' },
+  { n: 2, at: 'first', files: [['snowman', 290]], from: 163, name: 'The snowmen build themselves', text: 'One snowball rolls in and grows, a second hops on top, the hat drops. A twin does the same in the other section. Then they wave, blink and dance.' },
+  { n: 3, at: 'first', files: [['deer', 313]], from: 219, name: 'Deer and fawn', text: 'A deer walks behind the wall into the second section, looks back and waits. The fawn hops after it and they leave together.' },
+  { n: 4, at: 'first', files: [['santa', 242]], from: 112, name: 'Santa and the tree', text: 'Santa brings the sack, three presents fly under the tree and its lights come on.' },
+  { n: 5, at: 'first', files: [['peek', 330]], from: 226, name: 'Who’s at the window?', text: 'Santa, a deer and a snowman pop up in turn, look around and blink. Showing only heads makes the faces twice as big.' },
+  { n: 6, at: 'first', wide: 1, files: [['train', 206]], from: 90, name: 'Christmas train', text: 'A smoking engine with a headlight pulls presents, a snowman and a tree. It leaves one section and comes out in the other.' },
+  { n: 7, at: 'first', files: [['snowball', 220]], from: 22, name: 'Snowball fight', text: 'The snowman throws, Santa throws back, and the last snowball buries Santa.' },
+  { n: 8, at: 'first', files: [['carol', 302]], from: 131, name: 'Carolers with a star', text: 'Three kids carry a turning Christmas star, stop to sing and walk on: <span lang="uk">колядники зі звіздою</span>.' },
+  { n: 9, at: 'first', files: [['greeting', 214]], from: 74, name: 'The sleigh pulls your greeting', text: 'Your <span lang="uk">«З Новим 2027 роком!»</span> towed by reindeer, with the letters swaying.' },
+  { n: 10, at: 'first', files: [['visitSunset', 250], ['visitFire', 250]], from: 120, name: 'A sleigh through any effect', text: 'Now and then an effect dims, the sleigh flies through, and the effect returns. Shown over Sunset noise, then Fire.' },
+];
+const snow = '<svg class="sill" viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20V12C30 4 70 8 120 6s90-6 150-3 110 6 170 2 110-2 160 7v8Z" fill="#fff"/><path d="M0 20v-5c90 5 180-4 300 0s210 3 300-1v6Z" fill="#c9d3ea"/></svg>';
+scenes.forEach((s) => {
+  const f = s.figure = document.createElement('figure'), n = s.number = s.n;
+  s.id = s.files[0][0];
+  if (s.wide) f.className = 'wide';
+  f.innerHTML = `<div class="panes" role="img"><div><div class="pane"><canvas></canvas></div>${snow}</div><div><div class="pane"><canvas></canvas></div>${snow}</div></div><figcaption><b>${n}</b><h3 id="h${n}">${s.name}</h3><button class="pick" type="button" aria-describedby="h${n}">Pick</button><p>${s.text}</p></figcaption>`;
+  $(s.at).append(f);
+  s.panes = f.querySelector('.panes');
+  s.panes.setAttribute('aria-label', `${s.name}, animation on a 45 by 10 LED matrix in two sections of three windows`);
+  s.button = f.querySelector('button');
+  s.button.addEventListener('click', () => pick(s));
+});
+
+let ratio = 1; // distance between columns / distance between LEDs in a column
+const layer = () => document.createElement('canvas').getContext('2d');
+
+/** Draws a tiny image as glowing LEDs, with one dark LED of margin around it. */
+function leds(canvas, cols, rows, bars = [], from = 0) {
+  const ctx = canvas.getContext('2d'), small = layer(), lit = layer(), dots = layer();
+  let w = 0, h = 0, cw = 0;
+  small.canvas.width = cols + 2; small.canvas.height = rows + 2;
+  const layout = () => {
+    if (!canvas.parentElement.clientWidth) return; // hidden by "Show only these"
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    cw = Math.max(2, Math.round(canvas.parentElement.clientWidth * scale / (cols + 2)));
+    const ch = Math.max(2, Math.round(cw / ratio));
+    w = cw * (cols + 2); h = ch * (rows + 2);
+    for (const c of [ctx, lit, dots]) { c.canvas.width = w; c.canvas.height = h; }
+    dots.fillStyle = '#fff';
+    dots.beginPath();
+    for (let x = 1; x <= cols; x++) for (let y = 1; y <= rows; y++) {
+      const px = (x + .5) * cw, py = (y + .5) * ch, r = Math.min(cw, ch) * .39;
+      dots.moveTo(px + r, py); dots.arc(px, py, r, 0, 7);
+    }
+    dots.fill();
+  };
+  const draw = (image, top, level = 1) => {
+    small.fillRect(0, 0, cols + 2, rows + 2);
+    small.drawImage(image, from, top, cols, rows, 1, 1, cols, rows);
+    lit.globalCompositeOperation = 'copy'; lit.imageSmoothingEnabled = false;
+    lit.drawImage(small.canvas, 0, 0, w, h);
+    lit.globalCompositeOperation = 'destination-in';
+    lit.drawImage(dots.canvas, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0b0810'; ctx.fillRect(0, 0, w, h);
+    const bar = Math.max(2, cw * .24);
+    ctx.fillStyle = '#b9adb3';
+    for (const c of bars) ctx.fillRect((c + 1) * cw - bar / 2, 0, bar, h); // frames between the windows
+    ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = .34 * level; ctx.drawImage(small.canvas, 0, 0, w, h);
+    ctx.globalAlpha = .075; ctx.drawImage(dots.canvas, 0, 0);
+    ctx.globalCompositeOperation = 'lighten';
+    ctx.globalAlpha = level; ctx.drawImage(lit.canvas, 0, 0);
+  };
+  return { layout, draw };
+}
+
+for (const s of scenes) {
+  const [left, right] = [...s.panes.querySelectorAll('canvas')].map((c, i) => leds(c, i ? 24 : 21, 10, i ? [8, 16] : [7, 14], i * 21));
+  s.leds = { layout() { left.layout(); right.layout(); }, draw(...all) { left.draw(...all); right.draw(...all); } };
+  s.file = 0; s.time = s.from * 1000 / FPS; s.shown = -1; s.visible = false; s.images = [];
+}
+const load = (s) => s.loaded ??= Promise.all(s.files.map(([name], i) => new Promise((done) => {
+  const image = s.images[i] = new Image();
+  image.onload = () => { paint(s, true); done(); };
+  image.onerror = done;
+  image.src = `${name}.png`;
+})));
+function paint(s, force) {
+  const [, count] = s.files[s.file], n = Math.min(count - 1, Math.floor(s.time * FPS / 1000)), image = s.images[s.file];
+  if ((n === s.shown && !force) || !image?.naturalWidth) return;
+  s.shown = n;
+  s.leds.draw(image, n * 10, Math.min(1, (n + 1) / 9, (count - n) / 9)); // fades out and in between loops, like the sketch
+}
+
+// ---------- still drawings ----------
+const colors = { W: [190,200,220], w: [45,60,100], R: [235,0,0], S: [230,110,50], B: [125,42,5], b: [42,12,1], T: [200,120,40], O: [255,60,0], Y: [255,150,0], G: [0,80,10], g: [0,30,5], H: [40,22,150] };
+const art = {
+  snowman: ['....HHH....','...HHHHH...','...WWWWW...','...WKWKW...','...WWOOW...','b..RRRRR..b','.bWWWWWRWb.','..WWWKWWW..','..WWWKWWW..','...WWWWW...'],
+  santa: ['...RRR..','..RRRRRW','.WWWWW..','.SKSKS..','.WWSWW..','RWWWWWR.','RRWWWRR.','SKKYKKS.','.RRRRR..','.bb.bb..'],
+  tree: ['....Y....','....G....','...GRG...','..gGGGg..','...YGG...','..GGGHG..','.gGRGGGg.','..GGGYG..','.GYGGGRG.','....b....'],
+  deer: ['.......T..T.','.......TT.T.','........TTT.','.......BBB..','.......BKBBR','wBBBBBBBB...','.BBBBBBBB...','.BBBBBBB....','.B.b..b.B...','.B.b..b.B...'],
+};
+const screen = (v) => Math.round(255 * (v / 255) ** (1 / 2.2));
+/** items: [art, left, top, size] */
+function still(id, cols, rows, items, from = 0) {
+  const c = layer();
+  c.canvas.width = cols; c.canvas.height = rows;
+  c.fillRect(0, 0, cols, rows);
+  for (const [rowsOfArt, left, top, size] of items) rowsOfArt.forEach((line, y) => [...line].forEach((letter, x) => {
+    if (!colors[letter]) return;
+    c.fillStyle = `rgb(${colors[letter].map(screen)})`;
+    c.fillRect(left + x * size, top + y * size, size, size);
+  }));
+  const target = leds($(id), from ? cols - from : Math.min(cols, 21), rows, [], from);
+  return { layout: target.layout, paint: () => target.draw(c.canvas, 0) };
+}
+const stills = [
+  still('curtain', 20, 20, [[art.santa, 3, 0, 2]]),
+  ...[['yours', 0], ['yours2', 21]].map(([id, from]) => still(id, 45, 10, [[art.santa, 2, 0, 1], [art.tree, 12, 0, 1], [art.snowman, 22, 0, 1], [art.deer, 33, 0, 1]], from)),
+  still('drawn', 11, 10, [[art.snowman, 0, 0, 1]]),
+];
+$('code').textContent = art.snowman.map((line) => `"${line}"`).join('\n');
+
+// ---------- size, spacing, playback ----------
+const layoutAll = () => {
+  for (const s of scenes) { s.leds.layout(); paint(s, true); }
+  for (const s of stills) { s.layout(); s.paint(); }
+};
+const length = (cm) => cm >= 100 ? `${+(cm / 100).toFixed(2)} m` : `${+cm.toFixed(0)} cm`;
+const spacing = (save) => {
+  const x = parseFloat($('gapX').value), y = parseFloat($('gapY').value), wall = parseFloat($('gapW').value);
+  if (!(x >= .5 && y >= .5 && x <= 50 && y <= 50 && wall >= .5 && wall <= 300)) { $('size').textContent = 'The first two have to be from 0.5 to 50 cm, the wall up to 300 cm.'; return; }
+  ratio = Math.min(4, Math.max(.25, x / y));
+  $('size').textContent = `Like this the matrix is ${length(43 * x + wall)} wide and ${length(9 * y)} tall.`;
+  const cells = Math.max(0, wall / x - 3); // each window already shows one and a half columns of margin
+  $('wall').style.setProperty('--wall', `${(100 * cells / (49 + cells)).toFixed(2)}%`);
+  if (save) try { localStorage.setItem('spacing', JSON.stringify([x, y, wall])); } catch {}
+  layoutAll();
+};
+try {
+  const saved = JSON.parse(localStorage.getItem('spacing'));
+  if (saved) [$('gapX').value, $('gapY').value, $('gapW').value = 35] = saved;
+} catch {}
+for (const id of ['gapX', 'gapY', 'gapW']) $(id).addEventListener('input', () => spacing(true));
+
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, before = 0;
+const tick = (now) => {
+  const step = Math.min(100, now - before);
+  before = now;
+  for (const s of scenes) {
+    if (!s.visible) continue;
+    s.time += step;
+    if (s.time * FPS / 1000 >= s.files[s.file][1]) { s.time = 0; s.file = (s.file + 1) % s.files.length; s.shown = -1; }
+    paint(s);
+  }
+  if (playing) requestAnimationFrame(tick);
+};
+const setPlaying = (on) => {
+  playing = on;
+  $('play').textContent = on ? 'Pause' : 'Play';
+  if (on) requestAnimationFrame((now) => { before = now; tick(now); });
+};
+$('play').addEventListener('click', () => setPlaying(!playing));
+
+const sceneOf = (e) => scenes.find((s) => s.panes === e.target);
+const watcher = new IntersectionObserver((entries) => { for (const e of entries) { const s = sceneOf(e); s.visible = e.isIntersecting; if (s.visible) load(s); } }, { rootMargin: '80px' });
+for (const s of scenes) watcher.observe(s.panes);
+// Windows on the screen load at once, the others three at a time in the background
+for (let i = 0; i < 3; i++) (async () => { for (const s of scenes) if (!s.loaded) await load(s); })();
+
+// ---------- picks ----------
+// A pick is saved with the page, so every device shows it and Claude can read it.
+// Until it is saved there, and where that does not work, this browser remembers it.
+let db, saved = new Set(), unsaved = {}, saving = false, place = 0;
+try { unsaved = JSON.parse(localStorage.getItem('picks')) || {}; } catch {}
+const picked = (s) => unsaved[s.id] ?? saved.has(s.id);
+const remember = () => { try { localStorage.setItem('picks', JSON.stringify(unsaved)); } catch {} };
+const showPicks = () => {
+  const list = scenes.filter(picked), waiting = Object.keys(unsaved).length;
+  for (const s of scenes) { s.figure.classList.toggle('on', picked(s)); s.button.textContent = picked(s) ? 'Picked' : 'Pick'; }
+  if (!list.length) showOnly(false);
+  $('bar').hidden = !list.length;
+  $('list').textContent = list.map((s) => s.number).join(', ');
+  $('note').textContent = db === undefined ? 'Saving…' : !db ? 'Saved in this browser. Copy it for Claude.'
+    : !waiting ? 'Saved. Claude can read this list.' : saving ? 'Saving…' : 'Not saved yet. Copy it for Claude.';
+};
+const save = async () => {
+  if (!db || saving) return;
+  saving = true;
+  try {
+    for (let id; (id = Object.keys(unsaved)[0]);) {
+      const on = unsaved[id], s = scenes.find((s) => s.id === id);
+      if (s) await (on ? db.doc(`picks/${id}`).set({ number: s.number, name: s.name }) : db.doc(`picks/${id}`).delete());
+      if (on) saved.add(id); else saved.delete(id);
+      if (unsaved[id] === on) delete unsaved[id];
+      remember();
+    }
+  } catch {} // stays in this browser; the next click tries again
+  saving = false;
+  showPicks();
+};
+const pick = (s) => {
+  unsaved[s.id] = !picked(s);
+  remember();
+  save();
+  showPicks();
+};
+const showOnly = (on) => {
+  if ($('wall').classList.contains('only') === on) return;
+  if (on) place = scrollY;
+  $('wall').classList.toggle('only', on);
+  $('only').textContent = on ? 'Show all 45' : 'Show only these';
+  layoutAll();
+  scrollTo(0, on ? $('wall').offsetTop : place);
+};
+$('only').addEventListener('click', () => showOnly(!$('wall').classList.contains('only')));
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText('My picks: ' + scenes.filter(picked).map((s) => `${s.number} ${s.name}`).join(', '));
+    $('copy').textContent = 'Copied';
+  } catch {
+    getSelection().selectAllChildren($('list'));
+    $('copy').textContent = 'Press Ctrl+C';
+  }
+  setTimeout(() => { $('copy').textContent = 'Copy list'; }, 2500);
+});
+const connect = async () => {
+  try { db = (await window.claude?.use?.('db')) ?? null; } catch { db = null; }
+  db?.collection('picks').onSnapshot(
+    (snap) => { saved = new Set(snap.docs.map((d) => d.id)); showPicks(); },
+    () => { db = null; showPicks(); });
+  save();
+  showPicks();
+};
+connect();
+
+let width = 0;
+const resizer = new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; layoutAll(); } });
+spacing(false);
+resizer.observe(document.body);
+setPlaying(playing);
+}
+</script>
+</body>
+</html>

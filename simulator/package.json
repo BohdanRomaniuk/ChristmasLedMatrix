@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Runs the ChristmasLedMatrix firmware in the browser via WebAssembly",
+  "description": "Runs the Frostlight and ChristmasLedMatrix firmware in the browser via WebAssembly",
   "engines": {
     "node": ">=22.18"
   },

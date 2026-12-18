@@ -58,6 +58,11 @@ input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- player ---------- */
 .player { grid-column: 1 / -1; }
+.tabs { display: flex; gap: 4px; padding: 10px var(--gap) 0; border-bottom: 1px solid var(--line); }
+.tabs button { margin-bottom: -1px; padding: 6px 16px; border-color: transparent; border-radius: 6px 6px 0 0; background: none; color: var(--muted); }
+.tabs button:hover { border-color: transparent; background: var(--raised); color: var(--text); }
+.tabs [aria-pressed="true"], .tabs [aria-pressed="true"]:hover { border-color: var(--line); border-bottom-color: var(--page); background: var(--page); color: var(--text); font-weight: 600; }
+.tabs .broken::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--alarm); vertical-align: middle; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px var(--gap); padding: 12px var(--gap); }
 .bar .group { gap: 8px 16px; }
 .bar .group.tight, .bar .group:has(> button) { gap: 8px; }

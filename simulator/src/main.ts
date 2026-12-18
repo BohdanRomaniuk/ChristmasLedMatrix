@@ -6,13 +6,27 @@ import { Renderer, type View } from './renderer.ts';
 import { drawThumbnail, Thumbnails } from './thumbnails.ts';
 import type { Frame } from './worker.ts';
 
-const choices: Choices = { params: new Map(), effectParams: new Map(), palette: null, text: null, textColor: null };
+const noChoices = (): Choices => ({ params: new Map(), effectParams: new Map(), palette: null, text: null, textColor: null });
+const choices = noChoices();
 const autoplay = { on: false, seconds: 0 };
+
+/** The sketches in sim.config.mjs, a tab each. */
+const sketches: string[] = await (await fetch('generated/sketches.json', { cache: 'no-store' })).json();
+/** What the compiler said about each sketch whose last build failed (dev server only). */
+const buildErrors = new Map<string, string>();
+/** So that going back to a tab needs no compiling. */
+const compiled = new Map<string, { build: string; module: WebAssembly.Module }>();
+/** The chosen effect and settings of the sketches in the other tabs. */
+const others = new Map<string, { wanted: string; choices: Choices; seconds: number }>();
+/** The effect pictures in the gallery, for each sketch by effect id. */
+const pictures = new Map<string, Map<string, HTMLCanvasElement>>();
 
 let info: FirmwareInfo;
 let module: WebAssembly.Module;
-/** id of the chosen effect; the address bar keeps it, so it survives a reload. */
-let wanted = decodeURIComponent(location.hash.slice(1));
+/** The sketch on screen and the id of the chosen effect. The address bar keeps both, so they survive a reload. */
+let [sketch, wanted] = readAddress();
+/** false while a sketch is loading. */
+let ready = false;
 /** Index of the effect on screen, -1 until the first frame. */
 let current = -1;
 let shows = -1;
@@ -76,28 +90,103 @@ const thumbnails = new Thumbnails(({ effect, rgb, width, height, error }) => {
 const indexOf = (id: string) => info.effects.findIndex((e) => e.id === id);
 const effectButton = (index: number) => $('effects').querySelector<HTMLButtonElement>(`button[data-index="${index}"]`);
 
+// ---------- sketches ----------
+/** "#Frostlight/snowmanScene". An address without a sketch, from before there were tabs, belongs to the first one. */
+function readAddress(): [string, string] {
+  const [first = '', ...rest] = location.hash.slice(1).split('/').map((part) => decodeURIComponent(part));
+  return sketches.includes(first) ? [first, rest.join('/')] : [sketches[0], first];
+}
+
+const address = (effectId: string) => `#${encodeURIComponent(sketch)}/${encodeURIComponent(effectId)}`;
+
+function buildTabs() {
+  $('sketches').hidden = sketches.length < 2;
+  $('sketches').replaceChildren(...sketches.map((name) => {
+    const tab = el('button', { type: 'button', onclick: () => openSketch(name) }, name);
+    tab.dataset.sketch = name;
+    return tab;
+  }));
+  showTabs();
+}
+
+function showTabs() {
+  for (const tab of $('sketches').querySelectorAll('button')) {
+    const broken = buildErrors.has(tab.dataset.sketch!);
+    tab.ariaPressed = String(tab.dataset.sketch === sketch);
+    tab.classList.toggle('broken', broken);
+    tab.title = broken ? 'Does not compile' : '';
+  }
+}
+
+/** What was chosen in the sketch on screen stays for when its tab is opened again. */
+function openSketch(name: string, effectId = '') {
+  if (name === sketch) {
+    if (ready && effectId && effectId !== wanted && indexOf(effectId) >= 0) choose(effectId);
+    return;
+  }
+  // Values that belong to one effect go with it: the effect starts again when the tab comes back.
+  others.set(sketch, { wanted, choices: { ...choices, params: new Map(choices.params), effectParams: new Map() }, seconds: autoplay.seconds });
+  const back = others.get(name);
+  Object.assign(choices, back?.choices ?? noChoices());
+  sketch = name;
+  wanted = effectId || back?.wanted || '';
+  autoplay.seconds = back?.seconds ?? 0; // 0 takes AUTOPLAY_PERIOD from the sketch
+
+  ready = false;
+  player.stop();
+  thumbnails.stop();
+  current = shows = -1;
+  renderer.clear();
+  history.replaceState(null, '', wanted ? address(wanted) : `#${encodeURIComponent(name)}`);
+  document.title = `${name} – LED Matrix Simulator`;
+  $('title').textContent = 'Loading…';
+  $('subtitle').textContent = '';
+  $('problem').hidden = true;
+  $('effects').replaceChildren();
+  $('effect-controls').replaceChildren();
+  $('global-controls').replaceChildren();
+  $('changes').hidden = true;
+  $('serial-text').textContent = '';
+  $('serial').hidden = true;
+  showTabs();
+  load();
+}
+
 // ---------- firmware ----------
 let latestLoad = 0;
 async function load() {
   const ticket = ++latestLoad;
-  const response = await fetch('generated/firmware.json', { cache: 'no-store' });
-  if (!response.ok) return showProblem('There is no firmware to show yet', 'Waiting for the sketch to compile.', false);
+  const name = sketch;
+  const folder = `generated/${encodeURIComponent(name)}/`;
+  const response = await fetch(`${folder}firmware.json`, { cache: 'no-store' });
+  if (ticket !== latestLoad) return; // another tab was opened, or the sketch was saved again, in the meantime
+  if (!response.ok) {
+    const error = buildErrors.get(name);
+    return error === undefined ? showProblem('There is no firmware to show yet', `Waiting for ${name} to compile.`, false) : showCompileError(error);
+  }
   const newInfo: FirmwareInfo = await response.json();
-  const wasm = await fetch(`generated/firmware.wasm?${newInfo.build}`);
-  const newModule = await WebAssembly.compile(await wasm.arrayBuffer());
-  if (ticket !== latestLoad) return; // the sketch was saved again in the meantime
+  let newModule = compiled.get(name)?.build === newInfo.build ? compiled.get(name)!.module : null;
+  if (!newModule) {
+    const wasm = await fetch(`${folder}firmware.wasm?${newInfo.build}`);
+    newModule = await WebAssembly.compile(await wasm.arrayBuffer());
+  }
+  if (ticket !== latestLoad) return;
+  compiled.set(name, { build: newInfo.build, module: newModule });
   info = newInfo;
   module = newModule;
+  ready = true;
 
-  for (const [name, { base }] of choices.params) {
+  for (const [param, { base }] of choices.params) {
     // A value edited in the sketch wins over an older change made here.
-    if (info.params.find((p) => p.name === name)?.value !== base) choices.params.delete(name);
+    if (info.params.find((p) => p.name === param)?.value !== base) choices.params.delete(param);
   }
   if (choices.palette && !info.palettes.includes(choices.palette)) choices.palette = null;
   if (indexOf(wanted) < 0) wanted = info.effects[0].id;
   buildGallery();
   restart();
   thumbnails.start(module, info);
+  const error = buildErrors.get(name); // the last build failed, so this is the one before it
+  if (error !== undefined) showCompileError(error);
 }
 
 function restart() {
@@ -117,6 +206,10 @@ function showProblem(title: string, text: string, canRestart: boolean) {
   $('problem-text').textContent = text;
   $('restart').hidden = !canRestart;
   $('problem').hidden = false;
+}
+
+function showCompileError(message: string) {
+  showProblem(`${sketch} does not compile`, ready ? `${message}\n\nStill showing the last version that did.` : message, false);
 }
 
 // ---------- picture ----------
@@ -139,8 +232,8 @@ function showEffect(index: number) {
   if (current >= 0) choices.effectParams.clear(); // the firmware has dropped them too
   current = index;
   wanted = effect.id;
-  history.replaceState(null, '', `#${encodeURIComponent(effect.id)}`);
-  document.title = `${effect.label} – LED Matrix Simulator`;
+  history.replaceState(null, '', address(effect.id));
+  document.title = `${effect.label} – ${sketch} – LED Matrix Simulator`;
   $('title').textContent = effect.label;
   $('subtitle').textContent = describe(effect);
 
@@ -164,10 +257,13 @@ function describe({ fn, draft, mode }: Effect) {
 
 // ---------- gallery ----------
 function buildGallery() {
-  const oldPictures = new Map([...$('effects').querySelectorAll('button')].map((b) => [b.dataset.id, b.querySelector('canvas')!]));
+  const canvases = pictures.get(sketch) ?? new Map<string, HTMLCanvasElement>();
+  pictures.set(sketch, canvases);
   const item = (effect: Effect) => {
+    const canvas = canvases.get(effect.id) ?? el('canvas', { width: 45, height: 10 });
+    canvases.set(effect.id, canvas);
     const button = el('button', { type: 'button', onclick: () => choose(effect.id) },
-      oldPictures.get(effect.id) ?? el('canvas', { width: 45, height: 10 }),
+      canvas,
       el('span', {}, effect.label),
       el('span', { className: 'mode' }, effect.draft ? '' : String(effect.mode)));
     button.dataset.id = effect.id;
@@ -181,6 +277,7 @@ function buildGallery() {
 }
 
 function choose(id: string) {
+  if (!ready) return;
   wanted = id;
   choices.effectParams.clear();
   if (autoplay.on) setAutoplay(false); // a chosen effect stays on screen
@@ -226,6 +323,7 @@ function setAutoplay(on: boolean) {
 }
 
 function stepMode(direction: 1 | -1) {
+  if (!ready) return;
   if (!player.running) {
     // Nothing to fade from after a crash: go straight to the neighbour.
     const modes = info.effects.filter((e) => !e.draft);
@@ -264,7 +362,7 @@ $('led-light').onchange = () => { renderer.ledLight = $<HTMLInputElement>('led-l
 
 addEventListener('keydown', (event) => {
   const target = event.target as HTMLElement;
-  if (!info || event.ctrlKey || event.metaKey || event.altKey || target.closest('input, select')) return;
+  if (!ready || event.ctrlKey || event.metaKey || event.altKey || target.closest('input, select')) return;
   // Space on a button reached with Tab presses that button, as usual.
   if (event.key === ' ' && target.closest('button, summary') && target.matches(':focus-visible')) return;
   const action = {
@@ -278,16 +376,21 @@ addEventListener('keydown', (event) => {
   action();
 });
 
-addEventListener('hashchange', () => {
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (info && id !== wanted && indexOf(id) >= 0) choose(id);
-});
+addEventListener('hashchange', () => openSketch(...readAddress()));
 
-// ---------- rebuilds while the sketch is being edited (dev server only) ----------
+// ---------- rebuilds while a sketch is being edited (dev server only) ----------
 if (import.meta.hot) {
-  import.meta.hot.on('firmware:built', load);
-  import.meta.hot.on('firmware:error', ({ message }: { message: string }) =>
-    showProblem('The sketch does not compile', `${message}\n\nStill showing the last version that did.`, false));
+  import.meta.hot.on('firmware:built', ({ sketch: name }: { sketch: string }) => {
+    buildErrors.delete(name);
+    showTabs();
+    if (name === sketch) load();
+  });
+  import.meta.hot.on('firmware:error', ({ sketch: name, message }: { sketch: string; message: string }) => {
+    buildErrors.set(name, message);
+    showTabs();
+    if (name === sketch) showCompileError(message);
+  });
 }
+buildTabs();
 await load();
 import.meta.hot?.send('firmware:status'); // a build may have failed before this page was opened
