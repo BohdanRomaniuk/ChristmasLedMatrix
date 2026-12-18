@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LED window figures</title>
-<meta name="claude:search" content="A gallery of 44 animated Christmas pixel-art scenes for a 45 by 10 LED window matrix: Santa's sleigh, a dragon in a Santa hat, a snowman, presents, a fireplace, bells and more. Each plays as glowing dots inside a white window on a red house front in the snow. You press Pick under the ones you like, compare only those and copy the list. Also: LED curtain animations, garland sprites.">
+<meta name="claude:search" content="A gallery of 45 animated Christmas pixel-art scenes for a 45 by 10 LED window matrix: Santa's sleigh, a dragon in a Santa hat, a snowman, presents, a fireplace, bells and more. Each plays as glowing dots inside a white window on a red house front in the snow. You press Pick under the ones you like, compare only those and copy the list. Also: LED curtain animations, garland sprites.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
@@ -98,7 +98,7 @@ a{color:inherit}
     <h1>Forty-four Christmas scenes for your window</h1>
     <p>Everything here is about Christmas now. The sheep, the duck, the UFO, Pac-Man and eight more that had nothing to do with it are gone. The dragon stays and has new work to do. Press Pick under the scenes you want. Nothing has been added to your sketch yet.</p>
     <p>Now with your real window: 7 + 7 + 7 columns of LEDs, a wall, then 8 + 8 + 8.</p>
-    <nav><a class="go" href="#new">26 new scenes</a><a class="go" href="#last">8 from last time</a><a class="go" href="#ten">Your first 10</a></nav>
+    <nav><a class="go" href="#new">27 new scenes</a><a class="go" href="#last">8 from last time</a><a class="go" href="#ten">Your first 10</a></nav>
   </div>
   <svg class="roof" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 60V44C70 16 150 30 240 24S420 2 540 12s170 22 290 12 190-20 270-6 70 18 100 14V58Z" fill="#c9d3ea"/>
@@ -165,17 +165,17 @@ a{color:inherit}
         <div>
           <h3>Average current</h3>
           <div class="bar"><b>Your 30 effects</b><span><i style="width:100%"></i></span></div><p class="note">4.8 A, the brightest moment 14.7 A</p>
-          <div class="bar new"><b>These 44 scenes</b><span><i style="width:56%"></i></span></div><p class="note">2.7 A, the brightest moment 6.8 A. No scene averages more than your effects do. FastLED's estimate, one simulated minute each.</p>
+          <div class="bar new"><b>These 45 scenes</b><span><i style="width:56%"></i></span></div><p class="note">2.7 A, the brightest moment 6.8 A. No scene averages more than your effects do. FastLED's estimate, one simulated minute each.</p>
         </div>
         <div>
           <h3>Program memory</h3>
           <div class="bar"><b>Sketch today</b><span><i style="width:28%"></i></span></div><p class="note">28% of the ESP32's space</p>
-          <div class="bar new"><b>With all 44 scenes</b><span><i style="width:38%"></i></span></div><p class="note">38%, so memory does not limit your choice. Compiled for your DOIT DEVKIT V1; not yet run on the board.</p>
+          <div class="bar new"><b>With all 45 scenes</b><span><i style="width:38%"></i></span></div><p class="note">38%, so memory does not limit your choice. Compiled for your DOIT DEVKIT V1; not yet run on the board.</p>
         </div>
         <div>
           <h3>One round of autoplay</h3>
           <div class="bar"><b>Your 30 effects</b><span><i style="width:31%"></i></span></div><p class="note">About 5 minutes, 10 seconds each</p>
-          <div class="bar new"><b>With all 44 scenes</b><span><i style="width:100%"></i></span></div><p class="note">About 16 minutes. A scene takes 16 seconds on average.</p>
+          <div class="bar new"><b>With all 45 scenes</b><span><i style="width:100%"></i></span></div><p class="note">About 16 minutes. A scene takes 16 seconds on average.</p>
         </div>
       </div>
     </section>
@@ -224,6 +224,7 @@ const scenes = [
   { n: 42, at: 'n1', files: [['gingerbread', 292]], from: 164, name: 'The gingerbread men run away', text: 'Icing bags give two gingerbread men buttons, eyes and smiles, and they dance. Then a giant glass of milk slides in, and they run for their lives.' },
   { n: 43, at: 'n1', files: [['advent', 334]], from: 229, name: 'The Advent calendar', text: 'Doors 21 to 24 open one by one, two in each section: a bell, a candle, a gingerbread man and Santa, who leans out and throws stars across the window.' },
   { n: 44, at: 'n1', wide: 1, files: [['sweater', 340]], from: 63, name: 'The Christmas sweater', text: 'Santa knits a sweater as wide as both sections, and its reindeer start to trot. Then Rudolph pulls the thread until it all unravels and he is wearing it himself.' },
+  { n: 57, at: 'n1', files: [['grinch', 370]], from: 105, name: 'The Grinch', text: 'A Santa hat rises in one section, but the face under it is green. The Grinch grins from ear to ear, and his long arm reaches round the wall for the presents under the tree. Then the tree sings, his heart grows three times and the presents come back.' },
   { n: 45, at: 'n2', files: [['nosethief', 326]], from: 76, name: 'The snowman’s nose', text: 'A hare steals the carrot and eats it. The snowman cries, the hare is sorry and brings a red bauble from the tree. Now the nose glows.' },
   { n: 46, at: 'n2', files: [['penguins', 300]], from: 213, name: 'Penguins bring the tree', text: 'Three penguins in Santa hats carry a fir tree, and the smallest one dangles from its tip. The first slips, the tree swings upright and the smallest lands on top as the star.' },
   { n: 47, at: 'n2', files: [['disco', 325]], from: 182, name: 'Christmas disco', text: 'Santa and a snowman dance in one section, a deer and an elf in the other. Each gets a solo, and then they all dance in step.' },
@@ -447,7 +448,7 @@ const showOnly = (on) => {
   if ($('wall').classList.contains('only') === on) return;
   if (on) place = scrollY;
   $('wall').classList.toggle('only', on);
-  $('only').textContent = on ? 'Show all 44' : 'Show only these';
+  $('only').textContent = on ? 'Show all 45' : 'Show only these';
   layoutAll();
   scrollTo(0, on ? $('wall').offsetTop : place);
 };

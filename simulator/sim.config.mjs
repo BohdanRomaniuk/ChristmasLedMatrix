@@ -32,6 +32,7 @@ export default {
         santaScene: 'Santa and the tree',
         peekScene: "Who's at the window?",
         snowballScene: 'Snowball fight',
+        grinchScene: 'The Grinch',
       },
     },
     { dir: '../src/ChristmasLedMatrix' },

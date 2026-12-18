@@ -7,14 +7,14 @@
 **Christmas stories for your windows.**
 
 ESP32 firmware for a 45 × 10 LED matrix hung behind six windows. A dragon pulls Santa's sleigh,
-a ginger cat knocks the tree over, gingerbread men run from a glass of milk: 23 short animated
+a ginger cat knocks the tree over, gingerbread men run from a glass of milk: 24 short animated
 scenes play one after another, all evening long, for everyone passing by.
 
 [![ESP32](https://img.shields.io/badge/ESP32-DOIT%20DevKit%20V1-3a9ad9?logo=espressif&logoColor=white)](#hardware)
 [![Arduino](https://img.shields.io/badge/build-Arduino%20IDE-3a9ad9?logo=arduino&logoColor=white)](#getting-started)
 [![FastLED](https://img.shields.io/badge/driver-FastLED%203.10-3a9ad9)](https://github.com/FastLED/FastLED)
 [![LEDs](https://img.shields.io/badge/LEDs-450%20%C3%97%20WS2812B-3a9ad9)](#hardware)
-[![Scenes](https://img.shields.io/badge/scenes-23-3a9ad9)](#the-scenes)
+[![Scenes](https://img.shields.io/badge/scenes-24-3a9ad9)](#the-scenes)
 [![Simulator](https://img.shields.io/badge/simulator-in%20the%20browser-3a9ad9)](simulator/README.md)
 
 [Scenes](#the-scenes) •
@@ -47,7 +47,7 @@ scenes play one after another, all evening long, for everyone passing by.
   and nothing that stands still is ever cut in half by it.
 - **Plays by itself.** Autoplay waits for each scene to finish, fades into the next one and
   starts over after about six minutes.
-- **Within the power supply.** FastLED keeps the current under the limit you set. All 23
+- **Within the power supply.** FastLED keeps the current under the limit you set. All 24
   scenes average 2.8 A and peak at 5.3 A at full brightness, a quarter of a 20 A supply.
 - **Keeps going.** A watchdog restarts the board if the loop ever hangs, and every 10 seconds
   it reports its state over USB.
@@ -59,7 +59,7 @@ scenes play one after another, all evening long, for everyone passing by.
 ## The scenes
 
 <p align="center">
-  <img src="docs/scenes.png" alt="All 23 scenes, each shown at one moment on the two sections of the matrix">
+  <img src="docs/scenes.png" alt="All 24 scenes, each shown at one moment on the two sections of the matrix">
 </p>
 
 | # | Scene | What happens |
@@ -87,6 +87,7 @@ scenes play one after another, all evening long, for everyone passing by.
 | 20 | Santa and the tree | Santa brings the sack, three presents fly under the tree and its lights come on. |
 | 21 | Who's at the window? | Santa, a deer and a snowman pop up in turn, look around and blink. |
 | 22 | Snowball fight | The snowman throws, Santa throws back, and the last snowball buries Santa. |
+| 23 | The Grinch | A Santa hat rises in one section, but the face under it is green. The Grinch grins from ear to ear, and his long arm reaches round the wall for the presents under the tree. Then the tree sings, his heart grows three times and the presents come back. |
 
 The number is the mode in [`Effects.ino`](src/Frostlight/Effects.ino), and the scenes play in
 this order.
@@ -198,7 +199,7 @@ it in a browser.
 
 | Folder | |
 |---|---|
-| [`src/Frostlight/`](src/Frostlight) | The firmware: 23 scenes, one file each, and the drawing helpers they share. |
+| [`src/Frostlight/`](src/Frostlight) | The firmware: 24 scenes, one file each, and the drawing helpers they share. |
 | [`src/ChristmasLedMatrix/`](src/ChristmasLedMatrix) | The original sketch from 2019, kept as it was: 30 effects of noise, gradients, rainbows and scrolling text. |
 | [`simulator/`](simulator/README.md) | Runs both sketches in the browser, a tab each. |
 | [`docs/`](docs) | The logo and the [other options](docs/logo-options/index.html) it was picked from, the pictures in this README and the [scene gallery](docs/scenes/index.html). |

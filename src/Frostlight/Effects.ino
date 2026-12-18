@@ -14,7 +14,7 @@ uint32_t autoplayTimer;
 Timer effectTimer(EFFECT_SPEED);
 Timer changeTimer(70);
 
-#define MODES_AMOUNT 23     // Кількість сцен
+#define MODES_AMOUNT 24     // Кількість сцен
 
 void customModes()
 {
@@ -87,6 +87,9 @@ void customModes()
       break;
     case 22:  // Бій сніжками
       snowballScene();
+      break;
+    case 23:  // Ґрінч
+      grinchScene();
       break;
   }
 }
